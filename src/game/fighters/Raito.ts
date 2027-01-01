@@ -165,6 +165,7 @@ export class Raito extends Fighter<RaitoMove> {
       this.move === 'swept' ||
       this.move === 'rapid' ||
       this.move === 'clawed' ||
+      this.move === 'reeled' ||
       this.move === 'fall'
     );
   }
@@ -190,7 +191,8 @@ export class Raito extends Fighter<RaitoMove> {
     else if (this.airborne) this.react('fall');
     else if (does === 'rapid' || does === 'clawed') {
       if (this.move !== does && this.move !== 'fall') this.react(does); // one reaction covers the whole series
-    } else if (!light) this.react(q.y < this.pose.neck.y + 24 ? 'hurtHead' : does);
+    } else if (does === 'reeled') this.react(does);
+    else if (!light) this.react(q.y < this.pose.neck.y + 24 ? 'hurtHead' : does);
     else if (!this.move) this.react('tough');
   }
 

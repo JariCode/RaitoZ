@@ -3,6 +3,7 @@ import { TAU, cap, mix, pt, solve } from './Fighter';
 import type { Ctx, Pose, Pt } from './Fighter';
 import { B, P } from './Raito';
 import { Aoi } from './opponents/aoi';
+import { Bento } from './opponents/bento';
 import { Cobra } from './opponents/cobra';
 import { Haneul } from './opponents/haneul';
 import { Karhu } from './opponents/karhu';
@@ -136,7 +137,10 @@ export const OPPONENTS: Opponent[] = [
     },
   },
   {
-    name: 'Capoeira',
+    name: 'Bento',
+    style: 'Capoeira',
+    create: () => new Bento(),
+    split: 4.2,
     x: 10,
     p: {
       px: 20,

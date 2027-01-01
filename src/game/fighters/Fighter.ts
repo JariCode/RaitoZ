@@ -957,7 +957,7 @@ export abstract class Fighter<M extends string> extends Pen {
     );
   }
 
-  /* Starts a move. A move pressed during another one waits for its turn. */
+  /* Starts a move from the present pose. A move pressed during another one waits for its turn. */
   act(n: M) {
     if (this.move) {
       this.next = n;
@@ -965,7 +965,7 @@ export abstract class Fighter<M extends string> extends Pen {
     }
     this.move = n;
     this.mt = 0;
-    this.start = this.stance;
+    this.start = this.last;
     this.begin();
   }
 
@@ -974,7 +974,8 @@ export abstract class Fighter<M extends string> extends Pen {
     this.move = n;
     this.next = null;
     this.mt = 0;
-    this.start = this.last;
+    const { rot } = this.last;
+    this.start = { ...this.last, rot: rot - TAU * Math.round(rot / TAU) }; // a full turn is the same as none
     this.begin();
   }
 
@@ -1025,8 +1026,13 @@ export abstract class Fighter<M extends string> extends Pen {
     return this.solveAt(p, time, this.move ? 0 : 1);
   }
 
+  /* Pose while no move is going on. At the end of a move it must be the stance. */
+  protected get idlePose(): Pose {
+    return this.stance;
+  }
+
   private currentPose(dt: number): Pose {
-    if (!this.move) return this.stance;
+    if (!this.move) return this.idlePose;
     this.mt += dt;
     let t = this.mt;
     let from = this.start;

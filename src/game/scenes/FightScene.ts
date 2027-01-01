@@ -257,6 +257,7 @@ export class FightScene extends Scene {
   private get rivalAt() {
     const a = this.attack;
     const x = (this.rival?.gap ?? 0) / 2;
+    if (this.rival?.dodging) return pt(Math.min(x, this.V.r / this.F - this.rival.behind), 0); // stays on the screen
     if (!a) return pt(x - this.slip.x - (this.approach?.x ?? 0), this.slip.y);
     const { strikes } = a.e;
     const go = seg(a.t, 0, strikes[0].at);
@@ -282,7 +283,7 @@ export class FightScene extends Scene {
     const { rival, raito } = this;
     const h = raito.doing ? HITS[raito.doing] : null;
     const t = raito.elapsed;
-    if (!rival || !h || t < h.at) {
+    if (!rival || !h || t < h.at || rival.dodging) {
       this.landed = false;
       return;
     }
@@ -614,10 +615,10 @@ export class FightScene extends Scene {
       raito.draw(k);
     };
     const drawRival = () => {
-      this.place(k, x, -1, y);
+      this.place(k, x, -rival.pose.p.dir, y);
       rival.draw(k);
     };
-    this.place(k, x, -1, y);
+    this.place(k, x, -rival.pose.p.dir, y);
     rival.drawTrail(k, rival.pose);
     if (rival.inFront) {
       drawRaito();

@@ -61,6 +61,16 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['swing', 'Lyönti (heikko)'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Bento: [
+    ['compasso', 'Pyörivä kantapääpotku'],
+    ['batido', 'Potku käsien varassa'],
+    ['martelo', 'Korkea kiertopotku'],
+    ['front', 'Etupotku'],
+    ['sweep', 'Jalkapyyhkäisy'],
+    ['dodge', 'Kärrynpyöräväistö'],
+    ['weak', 'Lyönti (heikko)'],
+    ['hit', 'RaitoZ potkaisee'],
+  ],
   Aoi: [
     ['outerReap', 'Ulkoniitto ja sidonta'],
     ['shoulderThrow', 'Olkaheitto'],

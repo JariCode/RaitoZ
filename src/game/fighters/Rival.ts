@@ -14,8 +14,9 @@ export interface Strike {
 
 /* reach = how far the blow lands from the attacker. high = at head height, passes over a crouching fighter.
    above = comes down from above. light = barely hurts. low = sweeps the legs, a jump avoids it.
-   does = RaitoZ's reaction to a body or leg hit, when it is not the usual one. rapid and clawed cover a whole series of hits to the head.
+   does = RaitoZ's reaction to a body or leg hit, when it is not the usual one. rapid and clawed cover a whole series of hits to the head, reeled is a hard kick to the head.
    raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit.
+   dodge = the opponent gets out of the way of RaitoZ's strike, it never lands.
    weak = RaitoZ blocks it by himself when he stands still. The value tells how high his arms meet it.
    check = a kick at the legs, RaitoZ blocks it with a raised shin. A sweep (low) cannot be blocked, only avoided by moving back or jumping.
    hold = grabs RaitoZ: he is drawn behind the opponent or between the body and the near arm. The strikes land during the hold.
@@ -29,8 +30,9 @@ export interface Exchange {
   low?: boolean;
   weak?: 'low' | 'body';
   check?: boolean;
-  does?: 'gut' | 'gutFar' | 'pushed' | 'buckle' | 'swept' | 'rapid' | 'clawed' | 'fall';
+  does?: 'gut' | 'gutFar' | 'pushed' | 'buckle' | 'swept' | 'rapid' | 'clawed' | 'reeled' | 'fall';
   raito?: RaitoMove;
+  dodge?: boolean;
   hold?: 'front' | 'between';
   letsGo?: boolean;
 }
@@ -50,6 +52,7 @@ export type HoldLayer =
   | ((g: Ctx) => void);
 
 const STEP = 110; // length of a step
+const BEHIND = 90; // room for a foot or the head at the edge of the screen
 
 /* Reactions that show pain on the face: from and until which moment, in seconds */
 const PAIN: Record<string, [number, number]> = {
@@ -97,6 +100,22 @@ export abstract class Rival extends Fighter<string> {
   /* Blocking RaitoZ's strike right now */
   get parrying() {
     return !!this.move && !!this.exchanges[this.move]?.raito;
+  }
+
+  /* Getting out of the way of RaitoZ's strike right now */
+  get dodging() {
+    return !!this.move && !!this.exchanges[this.move]?.dodge;
+  }
+
+  /* How far behind his place he reaches, feet and head included */
+  get behind() {
+    const { na, fa, head } = this.pose;
+    return BEHIND - Math.min(na.x, fa.x, head.x);
+  }
+
+  /* A figure turned away is mirrored, so the point is too */
+  touches(q: Pt) {
+    return super.touches(pt(q.x * this.pose.p.dir, q.y));
   }
 
   /* Step towards RaitoZ before a hold: distance walked and how much of the step shows, 0–1 */

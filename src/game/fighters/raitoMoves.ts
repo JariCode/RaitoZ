@@ -32,6 +32,7 @@ export type RaitoMove =
   | 'swept'
   | 'rapid'
   | 'clawed'
+  | 'reeled'
   | 'fall';
 export const B: Body = {
   torso: 165,
@@ -1306,6 +1307,44 @@ export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
     ],
     [0.26, LIE({ nhy: 30, fhy: 10, head: 0.2 }), both],
     [0.56, LIE(), both],
+  ],
+  /* hard kick to the head: staggers further than usual */
+  reeled: [
+    [
+      0.07,
+      P({
+        px: -54,
+        py: -230,
+        lean: -0.3,
+        yaw: 0.5,
+        hyaw: 0.7,
+        head: -0.3,
+        nhx: 12,
+        nhy: 34,
+        fhx: 112,
+        fhy: 16,
+      }),
+      out,
+    ],
+    [
+      0.13,
+      P({
+        px: -69,
+        py: -226,
+        lean: -0.39,
+        yaw: 0.46,
+        hyaw: 0.7,
+        head: -0.26,
+        nhx: 2,
+        nhy: 48,
+        fhx: 104,
+        fhy: 32,
+        nax: -180,
+      }),
+      both,
+    ],
+    [0.2, P({ px: -42, py: -226, lean: 0.06, head: 0.12, nhx: 40, nhy: 22, fhx: 118, fhy: -6 }), both],
+    [0.24, STANCE, both],
   ],
   /* many quick hits: steps back while the head shakes */
   rapid: [
