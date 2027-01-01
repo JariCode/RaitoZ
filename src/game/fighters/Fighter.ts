@@ -84,6 +84,10 @@ export interface Pose {
   roar: number;
   /* Aoi's grip on the collar and the sleeve */
   gj: number;
+  /* Singha: hands behind RaitoZ's neck, ceremonial headband and open hands */
+  gn: number;
+  mk: number;
+  op: number;
 }
 
 /* Values of the special fields when nothing special happens */
@@ -117,6 +121,9 @@ export const PLAIN = {
   gc: 0,
   roar: 0,
   gj: 0,
+  gn: 0,
+  mk: 0,
+  op: 0,
 };
 
 /* [duration in seconds, pose, easing] */

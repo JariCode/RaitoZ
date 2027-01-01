@@ -7,7 +7,7 @@ import type { Exchange, Rival } from '../fighters/Rival';
 import { OPPONENTS } from '../fighters/opponents';
 import { Raito } from '../fighters/Raito';
 import type { RaitoMove } from '../fighters/Raito';
-import { GRIP_X, HITS, isGrip } from '../fighters/raitoMoves';
+import { GRIP_X, HITS, SWEPT_LANDS, isGrip } from '../fighters/raitoMoves';
 import type { Grip, RivalGrip } from '../fighters/raitoMoves';
 import { BLOWS, LANDS, OVER, TAPS, connect, drawHold, dust } from '../grips';
 import { star } from '../star';
@@ -65,16 +65,17 @@ export class FightScene extends Scene {
   /* Attack going on: time since it started, the next strike and how far the opponent hops to reach */
   private attack: { e: Exchange; t: number; next: number; hop: number; stop: number } | null = null;
   /* Hold going on. by = who holds, from = RaitoZ's place when it started, or how far the opponent still is from his own.
-     side = how far from the centre RaitoZ was caught, blow = next punch from the top. */
+     side = how far from the centre RaitoZ was caught, blow = next strike during the hold. */
   private hold:
     | { by: 'raito'; m: Grip; from: number; blow: number }
-    | { by: 'rival'; m: RivalGrip; from: number; side: number; tapped: boolean }
+    | { by: 'rival'; m: RivalGrip; from: number; side: number; blow: number; tapped: boolean }
     | null = null;
   /* The opponent steps close for a hold: distance walked and time. back = returns to the starting place. */
   private approach: { m: RivalGrip; x: number; t: number; back: boolean } | null = null;
   private shift = 0; // the pair is drawn this far from the centre during the opponent's hold
   private landed = false; // RaitoZ's current strike has already hit
   private slip = pt(0, 0); // an opponent hit in the middle of a hop slides back to the starting place
+  private swept = false; // RaitoZ is lying on his back after a sweep
   private dark = 0; // time left of the cut after a hold
   private shake = pt(0, 0);
   private fade!: GameObjects.Rectangle;
@@ -143,7 +144,10 @@ export class FightScene extends Scene {
     const dt = Math.min(0.05, delta / 1000);
     this.time0 += dt;
     const e = this.attack?.e;
-    this.raito.threat = e?.above ? 'above' : e?.high ? 'head' : e?.weak ? 'low' : 'body';
+    if (e?.check) this.raito.threat = 'leg';
+    else if (e?.above) this.raito.threat = 'above';
+    else if (e?.high) this.raito.threat = 'head';
+    else this.raito.threat = e?.weak ? 'low' : 'body';
     this.raito.parry = !!e?.weak;
     this.aim();
     this.raito.update(dt, this.time0);
@@ -246,7 +250,7 @@ export class FightScene extends Scene {
     this.shift = side;
     this.approach = null;
     this.slip = pt(0, 0);
-    this.hold = { by: 'rival', m, from, side, tapped: false };
+    this.hold = { by: 'rival', m, from, side, blow: 0, tapped: false };
   }
 
   /* The opponent's place: hops to the right distance before the blow and back after it */
@@ -311,17 +315,27 @@ export class FightScene extends Scene {
     this.slip.y *= k;
     this.shake = pt(0, 0);
     this.dark = Math.max(0, this.dark - dt);
-    let dark = this.dark / CUT;
+    let dark = Math.max(this.dark / CUT, this.fallen());
     if (h && rival) {
       const holder = h.by === 'raito' ? raito : rival;
       const t = holder.elapsed;
       if (holder.doing !== h.m) {
-        this.release();
-        dark = 1;
+        if (h.by === 'rival' && rival.exchanges[h.m].letsGo) this.letGo();
+        else {
+          this.release();
+          dark = 1;
+        }
       } else {
+        const soft = h.by === 'rival' && rival.exchanges[h.m].letsGo;
         if (h.by === 'raito') raito.x = lerp(h.from, -GRIP_X, seg(t, 0, 0.17));
-        else this.shift = lerp(h.side, this.inView(h.side), seg(t, 0.2, 0.9));
+        else if (!soft) this.shift = lerp(h.side, this.inView(h.side), seg(t, 0.2, 0.9));
         connect(raito, rival, this.time0);
+        const s = h.by === 'rival' ? rival.exchanges[h.m].strikes[h.blow] : null;
+        if (s && t > s.at) {
+          const q = rival.hitPoint(rival.pose);
+          h.blow++;
+          this.fx = { t: 0, size: s.size, x: rival.gap / 2 - q.x, y: q.y };
+        }
         const b = h.by === 'raito' && h.m === 'wrestle' ? BLOWS[h.blow] : null;
         const land = t - (LANDS[h.m] ?? Infinity);
         if (b && h.by === 'raito' && t > b.at) {
@@ -335,13 +349,43 @@ export class FightScene extends Scene {
           this.game.events.emit(SUBMISSION, h.m);
         }
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const s = land > 0 && !still ? Math.exp(-land * 11) * 7 : 0;
-        if (s > 0.1) this.shake = pt(s * Math.sin(land * 80), s * Math.cos(land * 70));
+        const k = land > 0 && !still ? Math.exp(-land * 11) * 7 : 0;
+        if (k > 0.1) this.shake = pt(k * Math.sin(land * 80), k * Math.cos(land * 70));
         const left = h.by === 'raito' ? raito.length(h.m) - t : rival.length(h.m) - t;
-        dark = Math.max(dark, 1 - left / 0.16);
+        if (!soft) dark = Math.max(dark, 1 - left / 0.16);
       }
     }
     this.fade.setAlpha(clamp(dark));
+  }
+
+  /* RaitoZ swept off his feet: a small jolt when he lands. At the end he is back in his stance behind a short cut.
+     Returns how dark the picture is, 0–1. */
+  private fallen() {
+    const { raito } = this;
+    if (raito.doing !== 'swept') {
+      if (this.swept) this.dark = CUT;
+      const dark = this.swept ? 1 : 0;
+      this.swept = false;
+      return dark;
+    }
+    this.swept = true;
+    const land = raito.elapsed - SWEPT_LANDS;
+    if (land > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const k = Math.exp(-land * 10) * 9;
+      this.shake = pt(k * Math.sin(land * 80), k * Math.cos(land * 70));
+    }
+    return 1 - (raito.length('swept') - raito.elapsed) / 0.16;
+  }
+
+  /* The hold opens: both stay where they are, and the opponent walks back to the starting place */
+  private letGo() {
+    const { raito } = this;
+    raito.x += this.shift;
+    if (this.shift < 0) this.approach = { m: this.hold!.m as RivalGrip, x: -this.shift, t: 0, back: true };
+    else this.slip = pt(-this.shift, 0);
+    if (this.rival) this.rival.walked = Math.max(0, -this.shift);
+    this.hold = null;
+    this.shift = 0;
   }
 
   /* The hold is over: both return to the start behind a short cut */
@@ -369,7 +413,7 @@ export class FightScene extends Scene {
     if (!a || !rival) return;
     a.t += dt;
     const s = a.e.strikes[a.next];
-    if (!a.next) a.stop = ARMS * raito.shield;
+    if (!a.next) a.stop = ARMS * (a.e.low ? raito.retreat : raito.shield); // a sweep falls short of a retreating RaitoZ
     if (!s) {
       if (!rival.busy) this.attack = null;
       return;
@@ -380,18 +424,20 @@ export class FightScene extends Scene {
       return;
     }
     if (a.e.high && raito.crouching) return;
+    if (a.e.low && raito.retreat > 0.5) return;
+    const blocked = raito.blocking && !a.e.low; // no block stops a sweep
     const at = this.rivalAt;
     const p = rival.hitPoint(rival.pose);
     const x = at.x - p.x;
     const y = at.y + p.y;
     // up close the limb already reaches past him, so points behind the tip count too.
     // Blocking arms stop the blow before the body, so a low punch may end just short of it.
-    const behind = [0, 25, 50, 75, 100, 125, 150, ...(raito.blocking ? [-25, -50] : [])];
+    const behind = [0, 25, 50, 75, 100, 125, 150, ...(blocked ? [-25, -50] : [])];
     for (const back of behind) {
       const q = pt(x + back - raito.x, y);
       if (!(a.e.low ? raito.touchesLegs(q) : raito.touches(q))) continue;
-      raito.takeHit(q, a.e.light, a.e.does);
-      this.fx = { t: 0, size: s.size * (raito.blocking ? 0.6 : 1), x: x + Math.max(0, back), y };
+      raito.takeHit(q, a.e.light, a.e.does, blocked);
+      this.fx = { t: 0, size: s.size * (blocked ? 0.6 : 1), x: x + Math.max(0, back), y };
       a.next++;
       return;
     }
@@ -581,6 +627,7 @@ export class FightScene extends Scene {
       drawRaito();
     }
     this.place(k);
+    if (raito.doing === 'swept') dust(k, raito.x + raito.pose.pel.x - 70, raito.elapsed - SWEPT_LANDS);
     star(k, fx.x, fx.y, fx.size, fx.t);
     t.refresh();
   }

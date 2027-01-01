@@ -7,6 +7,7 @@ import { Haneul } from './opponents/haneul';
 import { Karhu } from './opponents/karhu';
 import { Kuroda } from './opponents/kuroda';
 import { RautaRane } from './opponents/rautaRane';
+import { Singha } from './opponents/singha';
 import type { Rival } from './Rival';
 import { radial } from '../arena';
 
@@ -17,6 +18,7 @@ export interface Opponent {
   name: string;
   style?: string; // martial art on the versus screen
   create?: () => Rival; // the playable character, missing until it is made
+  split?: number; // length of the introduction before the versus screen, in seconds
   p: Partial<Pose>; // pose, missing values come from Raito's basic stance
   x?: number; // offset on the card
   bulk?: number; // body thickness
@@ -113,7 +115,10 @@ export const OPPONENTS: Opponent[] = [
     p: { py: -234, lean: 0.06, nhx: 92, nhy: 34, fhx: 136, fhy: -42, nay: -25, na: 0, nax: -96 },
   },
   {
-    name: 'Muay thai',
+    name: 'Singha',
+    style: 'Muay thai',
+    create: () => new Singha(),
+    split: 5.15,
     shorts: 1,
     band: 1,
     p: {

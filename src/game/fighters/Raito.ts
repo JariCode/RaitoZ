@@ -30,12 +30,14 @@ import {
   REACH_EXTRA,
   STANCE,
   STEP,
+  SWEPT_LANDS,
   TAKE_OFF,
   isGrip,
 } from './raitoMoves';
 import type { RaitoMove, RivalGrip, Threat, Zone } from './raitoMoves';
 import { RAITO_HELD_BY_AOI } from './opponents/aoiHolds';
 import { RAITO_HELD_BY_KARHU } from './opponents/karhuHolds';
+import { RAITO_HELD_BY_SINGHA } from './opponents/singhaHolds';
 export { B, P, STANCE } from './raitoMoves';
 export type { RaitoMove } from './raitoMoves';
 
@@ -65,8 +67,10 @@ export const tieAt = (s: Solved) => {
 export type Parts = Partial<Record<'sh' | 'fa' | 'fl' | 'nl' | 'bo' | 'he' | 'na', boolean>>;
 const ALL: Parts = { sh: true, fa: true, fl: true, nl: true, bo: true, he: true, na: true };
 
+const LYING = 170; // distance from the edge that a RaitoZ lying on his back needs, more than when standing
+
 /* What happens to RaitoZ in the opponents' holds */
-const RAITO_HELD = { ...RAITO_HELD_BY_KARHU, ...RAITO_HELD_BY_AOI };
+const RAITO_HELD = { ...RAITO_HELD_BY_KARHU, ...RAITO_HELD_BY_AOI, ...RAITO_HELD_BY_SINGHA };
 
 export class Raito extends Fighter<RaitoMove> {
   private belt = [chain(8, 12.5, -0.2), chain(7, 12.5, 0.3)];
@@ -134,6 +138,16 @@ export class Raito extends Fighter<RaitoMove> {
     return this.shield > 0.6;
   }
 
+  /* How fully he is stepping backwards, 0–1. Against the edge of the screen he cannot. */
+  get retreat() {
+    return this.step && this.heading < 0 ? this.stride : 0;
+  }
+
+  /* Blocking a kick with the raised shin */
+  get checking() {
+    return this.blocking && this.threat === 'leg';
+  }
+
   private get hurt() {
     return (
       this.move === 'hurtHead' ||
@@ -141,25 +155,30 @@ export class Raito extends Fighter<RaitoMove> {
       this.move === 'gut' ||
       this.move === 'gutFar' ||
       this.move === 'pushed' ||
+      this.move === 'buckle' ||
+      this.move === 'swept' ||
       this.move === 'fall'
     );
   }
 
-  /* Blocking arms stop a blow too */
+  /* Blocking arms stop a blow too. Nothing hits him while he lies on the mat. */
   touches(q: Pt) {
+    if (this.move === 'swept') return false;
     const s = this.pose;
+    if (this.checking && near(q, s.fk, s.fa, 40)) return true;
     return (this.blocking && (near(q, s.fe, s.fw, 40) || near(q, s.ne, s.nw, 40))) || super.touches(q);
   }
 
   /* Does a low sweep at q touch the shins? */
   touchesLegs(q: Pt) {
+    if (this.move === 'swept') return false;
     const s = this.pose;
     return near(q, s.nk, s.na, 34) || near(q, s.fk, s.fa, 34);
   }
 
-  /* Takes a blow at q: the arms stop it when blocking, otherwise the reaction depends on where it lands. does = special reaction to a body or leg hit. */
-  takeHit(q: Pt, light = false, does: RaitoMove = 'hurtBody') {
-    if (this.blocking) this.jolt = light ? 0.4 : 1;
+  /* Takes a blow at q: the arms stop it when blocking, otherwise the reaction depends on where it lands. does = special reaction to a body or leg hit. blocked = false for a sweep, which no block stops. */
+  takeHit(q: Pt, light = false, does: RaitoMove = 'hurtBody', blocked = this.blocking) {
+    if (blocked) this.jolt = light ? 0.4 : 1;
     else if (this.airborne) this.react('fall');
     else if (!light) this.react(q.y < this.pose.neck.y + 24 ? 'hurtHead' : does);
     else if (!this.move) this.react('tough');
@@ -222,7 +241,8 @@ export class Raito extends Fighter<RaitoMove> {
     const air = this.move === 'leap' && this.mt > TAKE_OFF && this.mt < LANDING;
     const guard = go.guard || (this.parry && !go.x && !go.down);
     const walking = !this.move && !go.down && !guard && this.low < 0.3;
-    this.low = clamp(this.low + (go.down && !this.move ? dt : -dt) / 0.11);
+    const crouch = go.down && !this.move && !(guard && this.threat === 'leg'); // rises for the shin check
+    this.low = clamp(this.low + (crouch ? dt : -dt) / 0.11);
     this.shield = clamp(this.shield + (guard && !this.move ? dt : -dt) / 0.09);
     this.cover = this.shield
       ? blend(this.cover, GUARDS[this.threat], Math.min(1, dt * 20))
@@ -245,6 +265,12 @@ export class Raito extends Fighter<RaitoMove> {
     if (this.hurt && this.mt < 0.25) {
       const speed = this.move === 'pushed' ? 1100 : 300; // the hit pushes back, a tackle far
       this.x = clamp(this.x - dt * speed * (1 - this.mt / 0.25), ...this.room);
+    }
+    // he falls on his back: room for the head at the edge of the screen
+    if (this.move === 'swept') {
+      const [edge, limit] = this.room;
+      const x = Math.min(limit, edge + LYING);
+      if (this.x < x) this.x = lerp(this.x, x, clamp(this.mt / SWEPT_LANDS));
     }
     if (this.shield) p = blend(p, this.cover, both(this.shield));
     if (this.low) p = blend(p, CROUCH, both(this.low));

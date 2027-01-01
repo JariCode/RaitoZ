@@ -116,7 +116,7 @@ export function connect(raito: Raito, rival: Rival, time: number) {
   }
 }
 
-/* The opponent holds: the hands follow RaitoZ's thighs, waist, shoulders or jacket, or RaitoZ's wrist follows the hand */
+/* The opponent holds: the hands follow RaitoZ's thighs, waist, shoulders, jacket or neck, or RaitoZ's wrist follows the hand */
 function follow(raito: Raito, rival: Rival, time: number) {
   const r = raito.pose;
   const d = rival.posed.dir;
@@ -138,6 +138,9 @@ function follow(raito: Raito, rival: Rival, time: number) {
   hold(beside(r.chest, r.pel, 0.72, 40), beside(r.chest, r.pel, 0.55, 44), p.gw);
   hold(mix(r.ns, r.neck, 0.25), mix(r.fs, r.fe, 0.25), p.gc);
   hold(mix(mix(r.ns, r.neck, 0.55), r.pel, 0.22), mix(r.fe, r.fw, 0.25), p.gj);
+  // both hands behind the neck
+  const nape = pt(r.neck.x - 12 * Math.cos(r.ln), r.neck.y - 26);
+  hold(pt(nape.x + 4, nape.y + 4), pt(nape.x - 6, nape.y - 4), p.gn);
   rival.repose(p, time);
   const wrist = rival.heldWrist;
   if (wrist) {

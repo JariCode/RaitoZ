@@ -8,16 +8,19 @@ import type { Scene, Stage } from './stage';
 
 const sin = Math.sin;
 const cos = Math.cos;
-const SPLIT = 3.25;
-const TOTAL = 6.2; // start of the split screen and the whole length, in seconds
+const SPLIT = 3.25; // start of the split screen, unless the opponent has a longer introduction, in seconds
+const VERSUS = 2.95; // length of the split screen
 const CREAM = '#f8ead2';
 const DARK = '#0d0609';
 
 /* One scene, because there is no fade between the two parts */
-export const versusScenes = (o: Opponent): Scene[] => [{ duration: TOTAL, setup: (st) => versus(st, o) }];
+export const versusScenes = (o: Opponent): Scene[] => [
+  { duration: (o.split ?? SPLIT) + VERSUS, setup: (st) => versus(st, o) },
+];
 
 function versus(st: Stage, o: Opponent) {
   const { g, cam, fill } = st;
+  const splitAt = o.split ?? SPLIT;
   const arena = new Arena();
   const raito = new Raito();
   const rival = o.create!();
@@ -232,10 +235,10 @@ function versus(st: Stage, o: Opponent) {
 
   return (t: number, dt: number, time: number) => {
     raito.update(dt, time);
-    if (t < SPLIT) stepIn(t, time);
-    else split(t - SPLIT, time);
+    if (t < splitAt) stepIn(t, time);
+    else split(t - splitAt, time);
     // fade to the match
-    const k = 1 - (TOTAL - t) / 0.18;
+    const k = 1 - (splitAt + VERSUS - t) / 0.18;
     if (k > 0) {
       cam();
       g.globalAlpha = clamp(k);

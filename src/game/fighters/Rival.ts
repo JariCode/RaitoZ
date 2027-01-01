@@ -16,7 +16,9 @@ export interface Strike {
    does = RaitoZ's reaction to a body or leg hit, when it is not the usual one.
    raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit.
    weak = RaitoZ blocks it by himself when he stands still.
-   hold = grabs RaitoZ: he is drawn behind the opponent or between the body and the near arm. */
+   check = a kick at the legs, RaitoZ blocks it with a raised shin. A sweep (low) cannot be blocked, only avoided by moving back or jumping.
+   hold = grabs RaitoZ: he is drawn behind the opponent or between the body and the near arm. The strikes land during the hold.
+   letsGo = the hold opens without a cut and both stay where they are. */
 export interface Exchange {
   strikes: Strike[];
   reach?: number;
@@ -25,9 +27,11 @@ export interface Exchange {
   light?: boolean;
   low?: boolean;
   weak?: boolean;
-  does?: 'gut' | 'gutFar' | 'pushed' | 'fall';
+  check?: boolean;
+  does?: 'gut' | 'gutFar' | 'pushed' | 'buckle' | 'swept' | 'fall';
   raito?: RaitoMove;
   hold?: 'front' | 'between';
+  letsGo?: boolean;
 }
 
 /* Parts of an opponent when RaitoZ is drawn between them: far arm, body with the legs and head, near arm */
@@ -90,7 +94,7 @@ export abstract class Rival extends Fighter<string> {
   /* Step towards RaitoZ before a hold: distance walked and how much of the step shows, 0–1 */
   walked = 0;
   stride = 0;
-  protected posture(p: Pose): Pose {
+  protected posture(p: Pose, _dt: number): Pose {
     return this.stride ? stepping(p, (this.walked / STEP) % 1, this.stride, STEP) : p;
   }
 

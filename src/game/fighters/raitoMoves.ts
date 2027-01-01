@@ -8,7 +8,8 @@ export type Grip = 'throw' | 'lock' | 'wrestle' | 'choke';
 /* The opponents' holds on RaitoZ */
 export type KarhuGrip = 'reverseLift' | 'slam' | 'suplex' | 'pin';
 export type AoiGrip = 'outerReap' | 'shoulderThrow' | 'armlock' | 'circleThrow';
-export type RivalGrip = KarhuGrip | AoiGrip;
+export type SinghaGrip = 'clinch';
+export type RivalGrip = KarhuGrip | AoiGrip | SinghaGrip;
 export type RaitoHeld = `held-${RivalGrip}`;
 export type RaitoMove =
   | 'punch'
@@ -26,6 +27,8 @@ export type RaitoMove =
   | 'gutFar'
   | 'pushed'
   | RaitoHeld
+  | 'buckle'
+  | 'swept'
   | 'fall';
 export const B: Body = {
   torso: 165,
@@ -71,9 +74,26 @@ export const AIR = 330;
 export const TAKE_OFF = 0.09;
 export const LANDING = 0.51; // the feet are off the floor between these times of the jump
 
-/* Blocking, held as long as the key is down. The arms go where the blow is coming from. */
-export type Threat = 'low' | 'body' | 'head' | 'above';
+/* Blocking, held as long as the key is down. The arms go where the blow is coming from.
+   leg = Thai shin check: the front knee rises towards the elbow, the shin meets the kick and the hands stay up. */
+export type Threat = 'leg' | 'low' | 'body' | 'head' | 'above';
 export const GUARDS: Record<Threat, Pose> = {
+  leg: P({
+    px: -66,
+    py: -240,
+    lean: 0.02,
+    head: 0.04,
+    nhx: 62,
+    nhy: -38,
+    fhx: 92,
+    fhy: -52,
+    nay: -30,
+    na: 0.16,
+    fax: 84,
+    fay: -160,
+    fa: 0.3,
+    fl: 0.9,
+  }),
   low: P({ px: -4, lean: 0.13, nhx: 80, nhy: 68, fhx: 100, fhy: 60 }),
   body: P({ px: 2, lean: 0.1, nhx: 80, nhy: -4, fhx: 98, fhy: -22 }),
   head: P({ px: 2, lean: 0.08, nhx: 66, nhy: -74, fhx: 84, fhy: -96 }),
@@ -1036,6 +1056,39 @@ const gut = (k = 1): Keyframe[] => [
   [0.34, STANCE, both],
 ];
 
+/* A swept RaitoZ hits the mat this long after the sweep, in seconds */
+export const SWEPT_LANDS = 0.4;
+/* Falling on his back: the feet are measured from the pelvis, rot = the whole body turns around it */
+const FALL = (
+  px: number,
+  py: number,
+  near: [number, number],
+  far: [number, number],
+  q: Partial<Pose> = {},
+): Pose => ({
+  ...STANCE,
+  px,
+  py,
+  nax: px + near[0],
+  nay: py + near[1],
+  fax: px + far[0],
+  fay: py + far[1],
+  na: 0,
+  fa: 0,
+  ...q,
+});
+const LIE = (q: Partial<Pose> = {}) =>
+  FALL(-78, -48, [-20, 196], [-10, 212], {
+    rot: -1.571,
+    lean: 0.1,
+    head: 0.05,
+    nhx: 60,
+    nhy: 40,
+    fhx: 80,
+    fhy: 30,
+    ...q,
+  });
+
 export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
   punch: PUNCH,
   hook: HOOK,
@@ -1174,6 +1227,79 @@ export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
     [0.4, STANCE, both],
   ],
   gutFar: gut(1.15),
+  /* low kick: the front leg gives way */
+  buckle: [
+    [
+      0.07,
+      P({
+        px: -26,
+        py: -196,
+        lean: 0.2,
+        head: 0.14,
+        nhx: 60,
+        nhy: 10,
+        fhx: 110,
+        fhy: 16,
+        fax: 24,
+        fay: -34,
+        fa: 0.3,
+      }),
+      out,
+    ],
+    [
+      0.22,
+      P({
+        px: -34,
+        py: -186,
+        lean: 0.24,
+        head: 0.1,
+        nhx: 54,
+        nhy: 26,
+        fhx: 90,
+        fhy: 60,
+        fax: 12,
+        fay: -36,
+        fa: 0.36,
+      }),
+      both,
+    ],
+    [0.3, STANCE, both],
+  ],
+  /* the front foot is swept away: falls on his back */
+  swept: [
+    [
+      0.16,
+      FALL(-24, -222, [-40, 196], [110, 170], {
+        rot: -0.3,
+        lean: -0.1,
+        head: 0.2,
+        nhx: 60,
+        nhy: -20,
+        fhx: 110,
+        fhy: -50,
+        na: 0.2,
+        fa: -0.3,
+      }),
+      inn,
+    ],
+    [
+      0.24,
+      FALL(-76, -50, [100, 172], [150, 150], {
+        rot: -1.571,
+        lean: 0.06,
+        head: 0.3,
+        nhx: 40,
+        nhy: -90,
+        fhx: 70,
+        fhy: -100,
+        na: 0.3,
+        fa: 0.3,
+      }),
+      (t) => t * t,
+    ],
+    [0.26, LIE({ nhy: 30, fhy: 10, head: 0.2 }), both],
+    [0.56, LIE(), both],
+  ],
   fall: [
     // hit in the air or swept: drops down off balance
     [

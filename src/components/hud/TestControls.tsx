@@ -61,6 +61,19 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['weak', 'Potku (heikko)'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Singha: [
+    ['teep', 'Etupotku'],
+    ['low', 'Potku reiteen'],
+    ['round', 'Potku kylkeen'],
+    ['high', 'Potku päähän'],
+    ['sweep', 'Pyyhkäisy'],
+    ['cross', 'Suora'],
+    ['upper', 'Yläkoukku'],
+    ['elbow', 'Kyynärpää'],
+    ['knee', 'Hyppypolvi'],
+    ['clinch', 'Niskaote ja polvet'],
+    ['hit', 'RaitoZ potkaisee'],
+  ],
 };
 
 interface Props {
