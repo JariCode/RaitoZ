@@ -1,3 +1,10 @@
+# Dependencies and build output
+node_modules
+dist
+
+# Samples, local only
+docs/
+
 # Claude Code local files
 .claude/
 CLAUDE.md
