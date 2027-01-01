@@ -3,13 +3,16 @@ import {Fighter} from './Fighter';
 import type {Ctx,Pose,Pt,Solved} from './Fighter';
 import type {RaitoMove} from './Raito';
 
-/* How RaitoZ answers an attack, and when and how big the impact star is. No star without at. */
-export interface Exchange{raito:RaitoMove;at?:number;size?:number}
+/* One blow: it can land between at and until (seconds), size = impact star */
+export interface Strike{at:number;until?:number;size:number}
+/* reach = how far the blow lands from the attacker. high = passes over a crouching fighter. light = barely hurts.
+   raito = RaitoZ is the attacker and does this move, the opponent takes the hit. */
+export interface Exchange{strikes:Strike[];reach?:number;high?:boolean;light?:boolean;raito?:RaitoMove}
 
 export abstract class Rival extends Fighter<string>{
   /* Distance between the fighters in the match */
   readonly gap:number=366;
-  /* RaitoZ's answers to the attacks */
+  /* How each move hits */
   readonly exchanges:Record<string,Exchange>={};
   /* Point where the current attack hits */
   hitPoint(s:Solved):Pt{return s.nw}

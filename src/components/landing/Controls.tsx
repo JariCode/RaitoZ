@@ -1,4 +1,4 @@
-import { CONTROLS } from '../../game/controls';
+import { CONTROLS, DIRECTIONS } from '../../game/controls';
 
 export function Controls() {
   return (
@@ -6,11 +6,11 @@ export function Controls() {
       <div className="in">
         <div>
           <h2>Ohjaus</h2>
-          <p>Puhelimella samat liikkeet ovat nappeina ruudun alareunassa.</p>
+          <p>Myös nuolinäppäimet liikuttavat hahmoa. Puhelimella samat liikkeet ovat nappeina ruudun alareunassa.</p>
         </div>
         <dl>
-          {CONTROLS.map((c) => (
-            <div key={c.move}>
+          {[...DIRECTIONS, ...CONTROLS].map((c) => (
+            <div key={c.keyLabel}>
               <dt>
                 <kbd>{c.keyLabel}</kbd>
               </dt>

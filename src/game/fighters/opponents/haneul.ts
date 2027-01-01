@@ -1,5 +1,5 @@
 /* Haneul, the taekwondo fighter: appearance, poses and moves. Drawn facing right, the scene mirrors him. */
-import {INK,TAU,blend,both,clamp,inn,lerp,mix,out,pt,seg,solve} from '../Fighter';
+import {INK,TAU,blend,both,clamp,ik,inn,lerp,mix,out,pt,seg,solve} from '../Fighter';
 import type {Body,Ctx,Keyframe,Pose,Pt,Solved,Tones} from '../Fighter';
 import {B,P} from '../Raito';
 import {gait} from '../raitoBack';
@@ -17,29 +17,36 @@ const HSK:Tones={lo:'#a86a45',mid:'#e6ae82',hi:'#fad3ac'}, HSKF:Tones={lo:'#8d58
 const HB:Body={sw:54,sd:38,hw:26,torso:160,chest:138,thigh:144,shin:140,upper:88,fore:86};
 const STANCE:Pose=P({px:-4,py:-276,lean:.03,yaw:1.02,hyaw:1.05,head:.05,nhx:46,nhy:18,fhx:104,fhy:32,nax:-72,nay:-36,na:.42,nl:1,fax:70,fay:-30,fa:.16,fl:1});
 const HP=(o:Partial<Pose>):Pose=>({...STANCE,...o});
-/* high kick: knee up, the hip turns, hits with the ball of the foot, toes up */
+/* high kick, only shown in the introduction: knee up, the hip turns, toes up */
 const CHAMBER=HP({px:16,py:-292,lean:-.16,yaw:.85,hyaw:1.2,head:.12,nhx:6,nhy:54,fhx:84,fhy:10,nax:104,nay:-238,na:-.35,nl:.9,fax:60,fay:-34,fa:.26,fl:.8});
 const HIGHK=HP({px:22,py:-298,lean:-.52,yaw:.75,hyaw:1.3,head:.34,nhx:-58,nhy:96,fhx:66,fhy:44,nax:284,nay:-452,na:-1.98,nl:.75,fax:56,fay:-36,fa:.3,fl:.55});
-/* On screen the near leg is Haneul's left: side, round, high and jump kick. The far one is his right: front and axe kick. */
-/* side kick: knee to the chest, side first (back to the viewer), the heel hits, heel of the standing foot towards the opponent */
-const SIDET=HP({px:16,py:-284,lean:.02,yaw:1.95,hyaw:1.9,head:.03,nhx:44,nhy:34,fhx:66,fhy:-2,nax:10,nay:-120,na:.3,nl:.8,fax:30,fay:-28,fa:.05,fl:-.4});   // the turn: head and eyes lead
-const SIDEC=HP({px:28,py:-300,lean:-.14,yaw:2.6,hyaw:2.6,head:.07,nhx:66,nhy:52,fhx:50,fhy:0,nax:134,nay:-330,na:0,nl:1,fax:24,fay:-26,fa:0,fl:-.9});
-const SIDEK=HP({px:27,py:-318,lean:-.4,yaw:2.95,hyaw:2.95,head:.13,nhx:78,nhy:84,fhx:44,fhy:10,nax:338,nay:-374,na:0,nl:1,fax:22,fay:-26,fa:0,fl:-1});
-/* round kick with the rear leg: knee up from the side, the hip turns over (back to the viewer), shin level, hits with the top of the foot */
-const ROUNDC=HP({px:8,py:-290,lean:-.08,yaw:1.5,hyaw:1.5,head:.08,nhx:0,nhy:60,fhx:84,fhy:4,nax:-14,nay:-262,na:.9,nl:.8,fax:44,fay:-30,fa:.12,fl:.35});
-const ROUNDM=HP({px:0,py:-292,lean:-.26,yaw:2.3,hyaw:2.3,head:.2,nhx:-10,nhy:84,fhx:60,fhy:-6,nax:128,nay:-298,na:.4,nl:.8,fax:34,fay:-28,fa:.05,fl:-.5});
-const ROUNDK=HP({px:-22,py:-296,lean:-.28,yaw:2.75,hyaw:2.75,head:.3,nhx:-26,nhy:112,fhx:52,fhy:-14,nax:276,nay:-366,na:0,nl:1,fax:22,fay:-27,fa:0,fl:-1});
+/* On screen the near leg is Haneul's left: side, round, back and jump kick. The far one is his right: front and axe kick. */
+/* side kick (yoko geri): side towards the opponent, knee to the chest, upper body leans away,
+   the leg pushes out straight and level, the heel and the edge of the foot hit */
+const SIDET=HP({px:14,py:-286,lean:-.06,yaw:1.95,hyaw:1.9,head:.05,nhx:48,nhy:30,fhx:62,fhy:0,nax:24,nay:-140,na:.3,nl:.8,fax:30,fay:-28,fa:.05,fl:-.4});   // the turn: head and eyes lead
+const SIDEC=HP({px:24,py:-306,lean:-.42,yaw:2.8,hyaw:2.8,head:.14,nhx:84,nhy:44,fhx:52,fhy:4,nax:118,nay:-306,na:0,nl:1,fax:24,fay:-26,fa:0,fl:-.9});
+const SIDEK=HP({px:26,py:-332,lean:-.76,yaw:2.7,hyaw:2.95,head:.24,nhx:104,nhy:44,fhx:46,fhy:6,nax:350,nay:-336,na:0,nl:1,fax:20,fay:-26,fa:0,fl:-1});
+/* round kick to the head with the rear leg: knee up from the side, the hip turns over (back to the viewer),
+   the shin whips up in an arc and the top of the foot hits */
+const ROUNDC=HP({px:10,py:-290,lean:-.1,yaw:1.5,hyaw:1.5,head:.08,nhx:0,nhy:60,fhx:84,fhy:4,nax:-20,nay:-276,na:.9,nl:.8,fax:52,fay:-30,fa:.12,fl:.35});
+const ROUNDM=HP({px:18,py:-300,lean:-.36,yaw:2.3,hyaw:2.3,head:.24,nhx:-10,nhy:84,fhx:60,fhy:-6,nax:160,nay:-318,na:.4,nl:.8,fax:56,fay:-28,fa:.05,fl:-.5});
+const ROUNDK=HP({px:22,py:-312,lean:-.54,yaw:2.75,hyaw:2.75,head:.36,nhx:-26,nhy:108,fhx:52,fhy:-14,nax:280,nay:-462,na:0,nl:1,fax:54,fay:-27,fa:0,fl:-1});
+/* back kick (ushiro geri): spins with the back first, the head turns with the body, knee to the chest,
+   upper body bends away and the heel drives straight back, toes down */
+const BACKT=HP({px:12,py:-286,lean:-.08,yaw:-.1,hyaw:-.25,head:.06,nhx:-34,nhy:52,fhx:50,fhy:44,nax:-6,nay:-84,na:.1,nl:-.3,fax:52,fay:-28,fa:.05,fl:-.35});
+const BACKC=HP({px:22,py:-298,lean:-.52,yaw:-1,hyaw:-1.25,head:.1,nhx:-52,nhy:50,fhx:-40,fhy:62,nax:74,nay:-226,na:-.9,nl:-.9,fax:38,fay:-26,fa:0,fl:-1});
+const BACKK=HP({px:30,py:-312,lean:-.98,yaw:-1.15,hyaw:-1.35,head:.14,nhx:-34,nhy:70,fhx:-16,fhy:84,nax:350,nay:-326,na:-1.5,nl:-1,fax:32,fay:-26,fa:0,fl:-1});
 /* axe kick: straight leg above the head, then the heel down */
 const AXEUP=HP({px:58,py:-300,lean:-.22,yaw:.85,hyaw:1.2,head:.14,nhx:6,nhy:70,fhx:40,fhy:84,fax:150,fay:-553,fa:-2.6,fl:.75,nax:20,nay:-34,na:.26,nl:.9});
 const AXEHIT:Pose={...AXEUP,px:82,py:-298,lean:-.08,fax:292,fay:-474,fa:-2.05};
 const FRONTC=HP({px:0,py:-292,lean:-.14,yaw:.85,hyaw:.8,head:.12,nhx:16,nhy:46,fhx:86,fhy:14,fax:112,fay:-240,fa:-.35,fl:.9,nax:-36,nay:-34,na:.26,nl:.9});
 const kickMove=(up:Pose,hit:Pose):Keyframe[]=>[[.17,up,both],[.085,hit,out],[.1,{...hit,lean:hit.lean-.02},both],[.15,up,both],[.22,STANCE,both]];
-type HaneulMove='high'|'front'|'side'|'round'|'axe'|'jump'|'jab'|'hit';
+type HaneulMove='back'|'front'|'side'|'round'|'axe'|'jump'|'jab'|'hit';
 const MOVES:Record<HaneulMove,Keyframe[]>={
-  high:[[.17,CHAMBER,both],[.085,HIGHK,out],[.11,{...HIGHK,lean:-.54,nay:-454},both],[.15,CHAMBER,both],[.22,STANCE,both]],
+  back:[[.13,BACKT,both],[.12,BACKC,both],[.08,BACKK,out],[.18,{...BACKK,lean:-1.01},both],[.14,BACKC,both],[.14,BACKT,both],[.2,STANCE,both]],
   front:kickMove(FRONTC,HP({px:-34,py:-292,lean:-.3,yaw:.8,hyaw:.7,head:.2,nhx:6,nhy:58,fhx:60,fhy:70,fax:247,fay:-346,fa:-1.72,fl:.75,nax:-46,nay:-34,na:.26,nl:.9})),
-  side:[[.12,SIDET,both],[.13,SIDEC,both],[.08,SIDEK,out],[.17,{...SIDEK,lean:-.42},both],[.14,SIDEC,both],[.13,SIDET,both],[.2,STANCE,both]],
-  round:[[.15,ROUNDC,both],[.06,ROUNDM,t=>t],[.06,ROUNDK,out],[.13,{...ROUNDK,lean:-.3},both],[.1,ROUNDM,both],[.12,ROUNDC,both],[.2,STANCE,both]],
+  side:[[.12,SIDET,both],[.13,SIDEC,both],[.08,SIDEK,out],[.2,{...SIDEK,lean:-.79},both],[.14,SIDEC,both],[.13,SIDET,both],[.2,STANCE,both]],
+  round:[[.15,ROUNDC,both],[.07,ROUNDM,t=>t],[.07,ROUNDK,out],[.14,{...ROUNDK,lean:-.56,nax:270,nay:-468},both],[.11,ROUNDM,both],[.12,ROUNDC,both],[.2,STANCE,both]],
   /* the heel rises, stops and drops straight down */
   axe:[[.13,HP({px:26,py:-292,lean:-.1,yaw:.9,hyaw:.8,nhx:20,nhy:46,fhx:84,fhy:20,fax:134,fay:-250,fa:-.5,fl:.9,nax:4,nay:-50,na:.3}),both],[.13,AXEUP,out],[.13,{...AXEUP,fay:-555},both],
     [.06,{...AXEUP,px:72,fax:236,fay:-529,fa:-2.35},inn],[.05,AXEHIT,t=>t],[.15,{...AXEHIT,fay:-460},both],
@@ -56,10 +63,12 @@ const MOVES:Record<HaneulMove,Keyframe[]>={
     [.2,HP({px:-78,py:-256,lean:.46,yaw:.85,head:.26,nhx:70,nhy:76,fhx:88,fhy:84,nax:-138,na:.5,fax:10}),both],
     [.26,HP({px:-44,py:-264,lean:.16,head:.1,nhx:50,nhy:40,fhx:98,fhy:44,nax:-104,fax:40}),both],
     [.26,STANCE,both]]};
-/* RaitoZ's answer to each attack, the time of the hit and the size of the star */
-const EXCHANGES:Record<Exclude<HaneulMove,'hit'>,Exchange>={
-  front:{raito:'block',at:.27,size:50},side:{raito:'far',at:.33,size:62},round:{raito:'block',at:.27,size:52},
-  high:{raito:'duck'},axe:{raito:'cross',at:.5,size:60},jump:{raito:'duck'},jab:{raito:'tough',at:.24,size:20}};
+/* When, how far and how high each move hits */
+const EXCHANGES:Record<HaneulMove,Exchange>={
+  front:{strikes:[{at:.26,size:50}],reach:279},side:{strikes:[{at:.32,size:62}],reach:370},back:{strikes:[{at:.32,size:64}],reach:353},
+  round:{strikes:[{at:.28,size:52}],reach:320,high:true},jump:{strikes:[{at:.37,size:58}],reach:343,high:true},
+  axe:{strikes:[{at:.5,until:.76,size:60}],reach:296},jab:{strikes:[{at:.23,size:20}],reach:285,high:true,light:true},
+  hit:{strikes:[{at:.3,size:58}],raito:'stepKick'}};
 /* Hit point from the ankle: forward and down */
 const HIT_AT:Record<string,[number,number]>={axe:[4,22],round:[40,-14]};
 
@@ -91,8 +100,16 @@ export class Haneul extends Rival{
   solveAt(p:Pose,time:number,idle=1):Solved{
     const s={...solve(HB,idle?{...p,py:p.py-Math.abs(sin(time*4.2))*7}:p,time*1.2+2,idle),time};
     if(this.move==='side')s.head.x+=4*clamp((p.yaw-1.3)/1.1);      // the chin stays behind the shoulder
+    if(this.move==='back'){                                        // knees and elbows bend the way the body faces
+      const k=clamp(sin(p.hyaw)*1.16,-1,1),e=-clamp(sin(p.yaw)*1.18,-1,1);
+      [s.nk,s.na]=ik(s.nh,pt(p.nax,p.nay),HB.thigh,HB.shin,k);[s.fk,s.fa]=ik(s.fh,pt(p.fax,p.fay),HB.thigh,HB.shin,k);
+      [s.ne,s.nw]=ik(s.ns,pt(s.chest.x+p.nhx,s.chest.y+p.nhy),HB.upper,HB.fore,e);[s.fe,s.fw]=ik(s.fs,pt(s.chest.x+p.fhx,s.chest.y+p.fhy),HB.upper,HB.fore,e);
+    }
+    if(this.turned(s))s.head.x-=10;
     return s;
   }
+  /* In the back kick the head faces the same way as the body, away from the opponent */
+  private turned(s:Solved){return this.move==='back'&&s.p.yaw<-.3}
 
   entrance(t:number){
     const u=Math.min(t,WALK)/WALK*1.5;
@@ -133,9 +150,9 @@ export class Haneul extends Rival{
         if(d)this.line('#565a70',2,[a[0]+d,a[1]],[b[0]+d,b[1],c[0]+d,c[1]])};
       if(yaw<=1.85)lap([nx-21,top],[nx,top-16],[nx+23,top]);
       const hx=s.head.x-s.pel.x,hy=s.head.y-s.pel.y,c=cos(s.ln),n=sin(s.ln);      // head in torso coordinates
-      const r=s.ha-s.ln,Q=(x:number,y:number):[number,number]=>[hx*c+hy*n+x*cos(r)-y*sin(r),hy*c-hx*n+x*sin(r)+y*cos(r)],nb=yaw>1.85?lerp(nx,hx*c+hy*n,.5):nx,nk=new Path2D();      // the neck starts from the nape and stays inside the collar
-      nk.moveTo(...Q(-24,-34));nk.quadraticCurveTo(...Q(-22,-14),nb-19,-T+4);nk.lineTo(nb+20,-T+4);nk.lineTo(...Q(20,-10));nk.closePath();
-      this.shape(nk,HSK,()=>{this.poly(HSK.mid,[nx-4,-T+6],Q(0,-20),Q(30,-10),[nx+26,-T+6]);});
+      const r=s.ha-s.ln,m=this.turned(s)?-1:1,Q=(x:number,y:number):[number,number]=>[hx*c+hy*n+m*x*cos(r)-y*sin(r),hy*c-hx*n+m*x*sin(r)+y*cos(r)],nb=yaw>1.85?lerp(nx,hx*c+hy*n,.5):nx,nk=new Path2D();      // the neck starts from the nape and stays inside the collar
+      nk.moveTo(...Q(-24,-34));nk.quadraticCurveTo(...Q(-22,-14),nb-m*19,-T+4);nk.lineTo(nb+m*20,-T+4);nk.lineTo(...Q(20,-10));nk.closePath();
+      this.shape(nk,HSK,()=>{this.poly(HSK.mid,[nx-m*4,-T+6],Q(0,-20),Q(30,-10),[nx+m*26,-T+6]);});
       g.save();const area=new Path2D(t);area.rect(nx-34,-T-40,70,48);g.clip(area);
       this.poly(HSK.lo,[nx-17,-T-6],[nx+18,-T-6],[fx+2,-98]);
       this.poly(HSK.mid,[nx-7,-T-8],[nx+18,-T-8],[fx+3,-106]);
@@ -228,7 +245,7 @@ export class Haneul extends Rival{
       // ear
       this.shape(new Path2D('M-6,-49 C-10,-56 -19,-53 -18.500,-44 C-18,-35 -14,-28 -10,-27 C-5,-27 -4,-33 -4,-38 C-2,-42 -3,-46 -6,-49 Z'),{lo:HSK.mid},()=>{},4.5);
       L(BR,1.6,'M-8,-47 C-14,-50 -16,-44 -13,-38 C-11,-40 -9,-38 -11,-32');
-    });
+    },this.turned(s)?-1:1);
   }
   /* Foot of the kicking leg: 'edge' = sole towards the target, heel towards the viewer; 'top' = pointed, sole towards the viewer */
   private kickFoot(a:Pt,d:number,c:Tones,kind:'edge'|'top'){
@@ -250,6 +267,29 @@ export class Haneul extends Rival{
     this.limb([[mix(k,a,.6),12],[a,12]],sk);this.kickFoot(a,d,sk,kind);
     this.limb([[h,34],[k,29],[hem,29,1]],c);this.folds(k,h,hem,c);this.at(hem,d,()=>this.line(c.hi,2,[-7,-25],[-2,0,-7,25]));
   }
+  /* Jacket tail from behind: one flap from the belt down, no slit and nothing around the legs.
+     Its lower edge is a single curve from one thigh to the other, the legs come out from under it. */
+  private tail(s:Solved){
+    const w=pt(s.pel.x+sin(s.ln)*20,s.pel.y-cos(s.ln)*20),P:Pt[]=[];
+    for(const[q,r]of[[w,36],[s.nh,38],[s.fh,38]] as [Pt,number][])for(let i=0;i<32;i++)P.push(pt(q.x+cos(i/32*TAU)*r,q.y+sin(i/32*TAU)*r));
+    // outer and inner side of each thigh; the kicking (near) thigh is in front of the other one except when the knee hangs behind it
+    const turn=s.nk.x<s.nh.x&&s.nk.y>s.nh.y?-1:1;
+    const side=(h:Pt,k:Pt,o:number)=>{const e=mix(h,k,.44),d=40*o/(Math.hypot(k.x-h.x,k.y-h.y)||1),x=(k.x-h.x)*d,y=(k.y-h.y)*d;return[pt(e.x+y,e.y-x),pt(e.x-y,e.y+x)]};
+    const[a,c]=side(s.nh,s.nk,turn),[b,d]=side(s.fh,s.fk,-turn);
+    const q=mix(mix(a,b,.5),mix(c,d,.5),1.7),edge:Pt[]=[];
+    for(let i=0;i<=16;i++)edge.push(mix(mix(a,q,i/16),mix(q,b,i/16),i/16));
+    P.push(...edge);
+    // outline around all the points
+    P.sort((u,v)=>u.x-v.x||u.y-v.y);
+    const half=(L:Pt[])=>{const o:Pt[]=[];for(const n of L){while(o.length>1){const u=o[o.length-2],v=o[o.length-1];if((v.x-u.x)*(n.y-u.y)-(v.y-u.y)*(n.x-u.x)>0)break;o.pop()}o.push(n)}o.pop();return o};
+    const p=new Path2D(),h=new Path2D();[...half(P),...half([...P].reverse())].forEach((n,i)=>i?p.lineTo(n.x,n.y):p.moveTo(n.x,n.y));p.closePath();
+    edge.forEach((n,i)=>i?h.lineTo(n.x,n.y):h.moveTo(n.x,n.y));
+    this.shape(p,HGI,()=>{const g=this.g;
+      g.save();g.translate(7,-9);g.fillStyle=HGI.mid;g.fill(p);g.restore();
+      g.lineCap='round';g.strokeStyle=HGI.lo;g.lineWidth=17;g.stroke(h);g.strokeStyle=HGI.mid;g.lineWidth=13;g.stroke(h);      // seam
+      for(const k of[.3,.62]){const n=edge[Math.round(k*16)],u=mix(s.pel,n,.35),v=mix(s.pel,n,.72);this.line(HGI.lo,3,[u.x,u.y],[(u.x+v.x)/2+5,(u.y+v.y)/2+3,v.x,v.y]);}
+    });
+  }
   /* The drop of the heel: an arc from top to bottom */
   private axeTrail(g:Ctx,s:Solved){
     const t=this.mt-.41;if(this.move!=='axe'||t<0||t>.28)return;
@@ -263,7 +303,7 @@ export class Haneul extends Rival{
     const k=(s.time-this.swing)/.2;if(k>1)return;
     const c=this.rightLeg?s.fh:s.nh,x=F.x-c.x,y=F.y-c.y,R=Math.hypot(x,y)+24,a=Math.atan2(y,x)+.06,e=a+1.05*(1-k*.5);
     const q=new Path2D();if(this.move==='round'){const b=1.9-k*.8;q.ellipse(c.x,c.y,R,R*.34,a+.1,.06,b);q.ellipse(c.x-10,c.y-4,R-34,R*.34-20,a+.1,b,.1,true);}   // the round kick comes around from the side
-    else if(this.move==='side'||this.move==='axe')return;
+    else if(this.move==='side'||this.move==='back'||this.move==='axe')return;
     else{q.arc(c.x,c.y,R,a,e);q.arc(c.x-16,c.y+14,R-30,e,a+.02,true);}q.closePath();
     g.globalAlpha=.8*(1-k);g.fillStyle='#fff4dd';g.fill(q);g.globalAlpha=1;
   }
@@ -271,10 +311,15 @@ export class Haneul extends Rival{
     const g=this.g;
     g.fillStyle='#2b0f1255';g.beginPath();g.ellipse(s.pel.x,2,150,16,0,0,TAU);g.fill();
     g.fillStyle='#1d090d99';for(const a of[s.na,s.fa]){const k=Math.max(0,1+(a.y+26)/170);if(k>0){g.beginPath();g.ellipse(a.x+16,1,46*k,8*k,0,0,TAU);g.fill();}}
+    if(s.p.yaw<0){                                                 // spun around: the kicking side is now behind
+      this.giArm(s.ns,s.ne,s.nw,HGI,HSK);this.giLeg(s.nh,s.nk,s.na,s.p.na,s.p.nl,HGI,HSK);
+      this.giLeg(s.fh,s.fk,s.fa,s.p.fa,s.p.fl,HGIF,HSKF);this.tail(s);
+      this.torso(s);this.knot(s);this.head(s);this.giArm(s.fs,s.fe,s.fw,HGIF,HSKF,true);return;
+    }
     const back=s.p.yaw>1.85;
     this.giArm(s.fs,s.fe,s.fw,HGIF,HSKF,true);
     this.giLeg(s.fh,s.fk,s.fa,s.p.fa,s.p.fl,HGIF,HSKF);back?this.kickLeg(s.nh,s.nk,s.na,HGI,HSK,this.move==='side'?'edge':'top'):this.giLeg(s.nh,s.nk,s.na,s.p.na,s.p.nl,HGI,HSK);
-    this.giSkirt(s,s.fh,s.fk,HGIF);this.giSkirt(s,s.nh,s.nk,HGI);
+    if(back)this.tail(s);else{this.giSkirt(s,s.fh,s.fk,HGIF);this.giSkirt(s,s.nh,s.nk,HGI);}
     this.torso(s);if(!back)this.knot(s);this.head(s);this.giArm(s.ns,s.ne,s.nw,HGI,HSK);
   }
 }

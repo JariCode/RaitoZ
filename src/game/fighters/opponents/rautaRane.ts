@@ -4,6 +4,7 @@ import type {Body,Keyframe,Pose,Pt,Solved,Tones} from '../Fighter';
 import {B,P} from '../Raito';
 import {gait} from '../raitoBack';
 import {Rival} from '../Rival';
+import type {Exchange} from '../Rival';
 
 const sin=Math.sin, cos=Math.cos;
 
@@ -16,7 +17,12 @@ const BOOT:Tones={lo:'#b9a894',mid:'#f2e8d8',hi:'#ffffff'}, BOOTF:Tones={lo:'#94
 /* ---------- Poses and moves ---------- */
 const STANCE:Pose=P({px:-6,py:-230,lean:.17,yaw:.78,hyaw:.8,head:.08,nhx:66,nhy:-14,fhx:122,fhy:-34,nax:-106,nay:-36,na:.34,fax:90});
 const RP=(o:Partial<Pose>):Pose=>({...STANCE,...o});
-type RaneMove='combo'|'hit';
+/* Hooks and uppercuts step close: wind-up, the glove swings in an arc, hit, follow-through and back to guard.
+   Lead = front (far) hand, rear = back (near) hand. */
+type Curved='hookLead'|'hookRear'|'upperLead'|'upperRear';
+type RaneMove='combo'|'hit'|Curved;
+const WIND=.15,SWING=.05,LAND=.06,HIT=WIND+SWING+LAND;
+const curved=(wind:Pose,mid:Pose,hit:Pose,end:Partial<Pose>):Keyframe[]=>[[WIND,wind,both],[SWING,mid,t=>t],[LAND,hit,out],[.12,{...hit,...end},both],[.17,RP({px:22,lean:.18,fax:116,fay:-36}),both],[.2,STANCE,both]];
 const MOVES:Record<RaneMove,Keyframe[]>={
   /* straight with the front hand and straight with the rear hand */
   combo:[
@@ -28,6 +34,24 @@ const MOVES:Record<RaneMove,Keyframe[]>={
     [.13,RP({px:36,py:-223,lean:.28,yaw:2,hyaw:1.52,head:-.06,nhx:213,nhy:-34,fhx:56,fhy:-24,nax:-98,nay:-46,na:.62}),both],
     [.14,RP({px:12,lean:.2,yaw:1.3,hyaw:1.1,nhx:104,nhy:-14,fhx:98,fhy:-30,nax:-104,nay:-42,na:.46}),both],
     [.18,STANCE,both]],
+  /* hooks: the arm comes level from the side to the jaw */
+  hookLead:curved(
+    RP({px:2,py:-222,lean:.16,yaw:1.25,hyaw:1,fhx:84,fhy:-10,nhx:62,nhy:-30,fax:112,fay:-42}),
+    RP({px:34,py:-224,lean:.2,yaw:.7,hyaw:.7,fhx:134,fhy:-36,nhx:56,nhy:-32,nax:-92,fax:130,fay:-30}),
+    RP({px:56,py:-228,lean:.2,yaw:.1,hyaw:.4,fhx:156,fhy:-46,nhx:48,nhy:-30,nax:-78,fax:134}),{yaw:-.05,fhx:150,fhy:-47}),
+  hookRear:curved(
+    RP({px:0,py:-222,lean:.14,yaw:.4,hyaw:.6,nhx:-34,nhy:4,fhx:100,fhy:-36,fax:112,fay:-42}),
+    RP({px:34,py:-222,lean:.2,yaw:1.2,hyaw:1.05,nhx:80,nhy:-34,fhx:72,fhy:-36,nax:-90,nay:-42,na:.5,fax:130,fay:-30}),
+    RP({px:60,py:-226,lean:.23,yaw:1.95,hyaw:1.5,head:-.04,nhx:152,nhy:-46,fhx:52,fhy:-32,nax:-72,nay:-46,na:.62,fax:134}),{yaw:2.05,nhx:147,nhy:-47}),
+  /* uppercuts: knees bend, the glove drops and drives up under the chin, elbow low */
+  upperLead:curved(
+    RP({px:6,py:-198,lean:.26,yaw:1.1,hyaw:.95,fhx:78,fhy:66,nhx:62,nhy:-26,fax:112,fay:-42}),
+    RP({px:38,py:-202,lean:.25,yaw:.7,hyaw:.7,fhx:128,fhy:58,nhx:56,nhy:-28,nax:-92,fax:130,fay:-30}),
+    RP({px:56,py:-232,lean:.16,yaw:.2,hyaw:.5,fhx:152,fhy:-30,nhx:48,nhy:-28,nax:-78,fax:134}),{py:-238,lean:.13,fhx:144,fhy:-62}),
+  upperRear:curved(
+    RP({px:4,py:-196,lean:.27,yaw:.5,hyaw:.65,nhx:-6,nhy:84,fhx:98,fhy:-32,fax:112,fay:-42}),
+    RP({px:40,py:-200,lean:.27,yaw:1.2,hyaw:1.05,nhx:84,nhy:74,fhx:70,fhy:-34,nax:-90,nay:-42,na:.5,fax:130,fay:-30}),
+    RP({px:66,py:-232,lean:.18,yaw:1.85,hyaw:1.45,head:-.02,nhx:142,nhy:-30,fhx:50,fhy:-30,nax:-70,nay:-48,na:.66,fax:134}),{py:-238,lean:.15,nhx:134,nhy:-62}),
   /* taking a hit: head and upper body go back, hands open, then back to guard */
   hit:[
     [.165,RP({px:10,lean:.2,fhx:112,fhy:14,nhx:62,nhy:16}),both],
@@ -35,6 +59,13 @@ const MOVES:Record<RaneMove,Keyframe[]>={
     [.16,RP({px:-38,py:-224,lean:-.25,yaw:.45,hyaw:.7,head:-.34,nhx:-6,nhy:52,fhx:96,fhy:40}),both],
     [.24,RP({px:-26,py:-222,lean:.06,yaw:.7,head:.22,nhx:40,nhy:22,fhx:104,fhy:0}),both],
     [.26,STANCE,both]]};
+
+/* When, how far and how high each move hits */
+const EXCHANGES:Record<RaneMove,Exchange>={
+  combo:{strikes:[{at:.16,size:46},{at:.4,size:58}],reach:301,high:true},
+  hookLead:{strikes:[{at:HIT,size:54}],reach:279,high:true},hookRear:{strikes:[{at:HIT,size:60}],reach:283,high:true},
+  upperLead:{strikes:[{at:HIT,size:54}],reach:242,high:true},upperRear:{strikes:[{at:HIT,size:60}],reach:252,high:true},
+  hit:{strikes:[{at:.16,size:58}],raito:'high'}};
 
 /* ---------- Introduction ---------- */
 /* Steps into the light, the feet do not slide */
@@ -52,6 +83,7 @@ const BODY:Body={...B,sw:74,hw:33,upper:92};
 const WALK=1.55;                   // walking time in seconds
 
 export class RautaRane extends Rival{
+  readonly exchanges:Record<string,Exchange>=EXCHANGES;
   readonly impacts=[2,2.46];
   readonly versusPose=VSP;
   readonly colors=['#f0584e','#b3202a','#5c0e18','#3a081080'] as const;
@@ -59,7 +91,21 @@ export class RautaRane extends Rival{
   constructor(){super(BODY,STANCE,MOVES)}
 
   /* Breathes at his own pace */
-  solveAt(p:Pose,time:number,idle=1):Solved{return{...solve(BODY,p,time*1.12+2,idle),time}}
+  solveAt(p:Pose,time:number,idle=1):Solved{
+    const s={...solve(BODY,p,time*1.12+2,idle),time};this.levelArm(s);return s;
+  }
+  /* In a hook the shoulder rises and the arm swings level: the elbow is at the height of the fist, never above it */
+  private levelArm(s:Solved){
+    if(!this.move?.startsWith('hook'))return;
+    const t=this.mt,k=seg(t,WIND*.4,WIND+SWING)*(1-seg(t,HIT+.12,HIT+.3)),[a,w,e]=this.lead?[s.fs,s.fw,s.fe]:[s.ns,s.nw,s.ne];
+    a.y-=24*k;e.x=lerp(e.x,w.x-76,k);e.y=lerp(e.y,w.y+5,k);
+  }
+  private get lead(){return this.move!==null&&(this.move.endsWith('Lead')||this.move==='combo'&&this.mt<.3)}
+  /* Centre of the punching glove */
+  private gloveAt(s:Solved){const[e,w]=this.lead?[s.fe,s.fw]:[s.ne,s.nw],d=Math.atan2(w.y-e.y,w.x-e.x);return pt(w.x+cos(d)*18,w.y+sin(d)*18)}
+
+  get inFront(){return this.move!==null&&this.move!=='hit'}
+  hitPoint(s:Solved){const q=this.gloveAt(s);return this.move?.startsWith('upper')?pt(q.x+12,q.y-22):pt(q.x+22,q.y)}
 
   /* Walks in, then clashes his gloves together twice */
   entrance(t:number){

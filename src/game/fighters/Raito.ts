@@ -1,5 +1,5 @@
 /* Raito: appearance, poses and moves. */
-import {Fighter,INK,TAU,both,chain,lerp,mix,out,pt,simulate} from './Fighter';
+import {Fighter,INK,TAU,blend,both,chain,clamp,inn,lerp,mix,out,pt,simulate} from './Fighter';
 import type {Body,Keyframe,Pose,Pt,Solved,Tones} from './Fighter';
 
 const sin=Math.sin, cos=Math.cos;
@@ -13,45 +13,70 @@ export const RED='#c9202c';
 export const REDLO='#8c1320', WHITE='#f8f0e2', WHITELO='#c9b8a6';
 
 /* ---------- Measurements, poses and moves ---------- */
-export type RaitoMove='punch'|'kick'|'high'|'slip'|'block'|'cross'|'far'|'tough'|'duck';
+export type RaitoMove='punch'|'kick'|'high'|'block'|'cross'|'guard'|'tough'|'stepKick'|'leap'|'hurtHead'|'hurtBody'|'fall';
 export const B:Body={torso:165,chest:142,sw:64,sd:42,hw:30,thigh:132,shin:126,upper:90,fore:84};
 
 export const STANCE:Pose={px:-8,py:-236,lean:.1,yaw:.72,hyaw:.8,head:.02,
   nhx:46,nhy:12,fhx:130,fhy:-22, nax:-112,nay:-38,na:.38,nl:1, fax:92,fay:-25,fa:0,fl:1};
 export const P=(o:Partial<Pose>):Pose=>({...STANCE,...o});
 const GUARD=P({px:6,lean:.13,nhx:80,nhy:-4,fhx:98,fhy:-22});
+// front kick with the ball of the foot, toes up
+const KICK:Keyframe[]=[
+  [.08,P({px:8,py:-228,lean:.14,yaw:.8,nhx:34,nhy:14}),both],
+  [.15,P({px:44,py:-250,lean:-.12,yaw:1,hyaw:1.1,head:.06,nhx:6,nhy:44,fhx:92,fhy:-20,nax:112,nay:-172,na:-.3,fl:.8}),both],
+  [.09,P({px:56,py:-258,lean:-.38,yaw:.95,hyaw:1.35,head:.22,nhx:-66,nhy:92,fhx:78,fhy:-16,nax:290,nay:-362,na:-1.85,fl:.6}),out],
+  [.14,P({px:59,py:-258,lean:-.4,yaw:.95,hyaw:1.35,head:.22,nhx:-68,nhy:94,fhx:78,fhy:-16,nax:293,nay:-364,na:-1.85,fl:.6}),both],
+  [.12,P({px:44,py:-250,lean:-.14,yaw:1,hyaw:1.1,head:.08,nhx:2,nhy:48,fhx:92,fhy:-20,nax:114,nay:-170,na:-.3,fl:.8}),both],
+  [.22,STANCE,both]
+];
+/* Player's crouch, held as long as the key is down */
+const CROUCH=P({px:-34,py:-158,lean:.72,head:-.1,nhx:62,nhy:-26,fhx:98,fhy:-46});
+/* Walking: length of a full step and speeds, units per second */
+const STEP=80,FORWARD=300,BACK=250,AIR=330;
+const TAKE_OFF=.09,LANDING=.51;    // the feet are off the floor between these times of the jump
+
+const HIGH_GUARD=P({px:2,lean:.08,nhx:66,nhy:-74,fhx:84,fhy:-96});
 const MOVES:Record<RaitoMove,Keyframe[]>={
+  leap:[                                            // straight jump: push off, knees up, land softly
+    [TAKE_OFF,P({py:-176,lean:.26,nhx:34,nhy:44,fhx:104,fhy:26}),both],
+    [.21,P({px:0,py:-412,lean:.06,nhx:52,nhy:-6,fhx:122,fhy:-34,nax:-74,nay:-236,na:.7,fax:76,fay:-222,fa:.3}),out],
+    [LANDING-TAKE_OFF-.21,P({px:0,py:-232,lean:.12,nax:-100,nay:-34,na:.3}),inn],
+    [.08,P({py:-184,lean:.26,nhx:44,nhy:24,fhx:116,fhy:0}),out],
+    [.15,STANCE,both]],
   punch:[
     [.09,P({px:-20,py:-230,lean:.04,yaw:.5,hyaw:.65,nhx:-6,nhy:22,fhx:116}),both],
     [.085,P({px:26,py:-226,lean:.24,yaw:1.95,hyaw:1.5,head:-.08,nhx:210,nhy:-16,fhx:46,fhy:-16,nax:-104,nay:-46,na:.62}),out],
     [.13,P({px:29,py:-225,lean:.25,yaw:2,hyaw:1.52,head:-.08,nhx:212,nhy:-16,fhx:44,fhy:-16,nax:-104,nay:-46,na:.62}),both],
     [.13,P({px:10,py:-230,lean:.16,yaw:1.3,hyaw:1.1,nhx:96,nhy:-2,fhx:96,fhy:-28,nax:-108,nay:-42,na:.48}),both],
     [.16,STANCE,both]],
-  kick:[                                            // front kick with the ball of the foot, toes up
-    [.08,P({px:8,py:-228,lean:.14,yaw:.8,nhx:34,nhy:14}),both],
-    [.15,P({px:44,py:-250,lean:-.12,yaw:1,hyaw:1.1,head:.06,nhx:6,nhy:44,fhx:92,fhy:-20,nax:112,nay:-172,na:-.3,fl:.8}),both],
-    [.09,P({px:56,py:-258,lean:-.38,yaw:.95,hyaw:1.35,head:.22,nhx:-66,nhy:92,fhx:78,fhy:-16,nax:290,nay:-362,na:-1.85,fl:.6}),out],
-    [.14,P({px:59,py:-258,lean:-.4,yaw:.95,hyaw:1.35,head:.22,nhx:-68,nhy:94,fhx:78,fhy:-16,nax:293,nay:-364,na:-1.85,fl:.6}),both],
-    [.12,P({px:44,py:-250,lean:-.14,yaw:1,hyaw:1.1,head:.08,nhx:2,nhy:48,fhx:92,fhy:-20,nax:114,nay:-170,na:-.3,fl:.8}),both],
-    [.22,STANCE,both]],
+  kick:KICK,
+  // the same kick with a step forward, for a long-legged opponent
+  stepKick:KICK.map(([d,q,e],i):Keyframe=>i===KICK.length-1?[d,q,e]:[d,{...q,px:q.px+32,nax:q.nax+(i?32:0),fax:q.fax+32},e]),
   high:[                                            // high punch with a step forward
     [.09,P({px:0,py:-232,lean:.06,yaw:.5,hyaw:.65,nhx:-6,nhy:22,fhx:116,fax:118,fay:-40}),both],
     [.085,P({px:72,py:-226,lean:.27,yaw:1.95,hyaw:1.5,head:-.08,nhx:212,nhy:-50,fhx:46,fhy:-16,nax:-62,nay:-46,na:.62,fax:134}),out],
     [.14,P({px:75,py:-225,lean:.28,yaw:2,hyaw:1.52,head:-.08,nhx:214,nhy:-50,fhx:44,fhy:-16,nax:-62,nay:-46,na:.62,fax:134}),both],
     [.16,P({px:30,py:-230,lean:.14,yaw:1.3,hyaw:1.1,nhx:96,nhy:-2,fhx:96,fhy:-28,nax:-86,nay:-46,na:.48,fax:112,fay:-36}),both],
     [.18,STANCE,both]],
-  slip:[                                            // leans back out of reach
-    [.1,STANCE,both],[.12,P({px:-34,py:-226,lean:-.16,head:-.06,nhx:52,nhy:-10,fhx:96,fhy:-26}),out],[.34,P({px:-46,py:-222,lean:-.27,head:-.02,nhx:54,nhy:-14,fhx:92,fhy:-28}),both],[.3,STANCE,both]],
+  guard:[                                           // blocks a kick to the head
+    [.17,HIGH_GUARD,both],[.09,HIGH_GUARD,both],[.09,{...HIGH_GUARD,px:-26,py:-226,lean:-.08},out],[.17,{...HIGH_GUARD,px:-28,py:-226,lean:-.08},both],[.24,STANCE,both]],
   block:[                                           // blocks a kick to the body
     [.16,GUARD,both],[.09,GUARD,both],[.09,P({px:-28,py:-226,lean:-.04,nhx:60,nhy:0,fhx:80,fhy:-18}),out],[.16,P({px:-30,py:-226,lean:-.04,nhx:60,nhy:0,fhx:80,fhy:-18}),both],[.24,STANCE,both]],
   cross:[[.26,STANCE,both],[.12,P({px:-2,py:-222,lean:.04,head:-.14,nhx:58,nhy:-112,fhx:84,fhy:-104}),both],[.12,P({px:-2,py:-222,lean:.04,head:-.14,nhx:58,nhy:-112,fhx:84,fhy:-104}),both],
     [.08,P({px:-16,py:-194,lean:.1,head:-.06,nhx:56,nhy:-100,fhx:82,fhy:-92}),out],[.08,P({px:-18,py:-192,lean:.1,head:-.06,nhx:56,nhy:-98,fhx:82,fhy:-90}),both],[.14,P({px:-48,py:-204,lean:-.06,nhx:52,nhy:-60,fhx:88,fhy:-60,nax:-116}),both],[.3,STANCE,both]],   // arms crossed above the head
-  far:[[.1,STANCE,both],[.2,P({px:-66,lean:.1,nhx:80,nhy:-4,fhx:98,fhy:-22,nax:-172,fax:16}),both],[.04,P({px:-66,lean:.1,nhx:80,nhy:-4,fhx:98,fhy:-22,nax:-172,fax:16}),both],
-    [.09,P({px:-92,py:-226,lean:-.06,nhx:60,nhy:0,fhx:80,fhy:-18,nax:-178,fax:10}),out],[.2,P({px:-94,py:-226,lean:-.06,nhx:60,nhy:0,fhx:80,fhy:-18,nax:-178,fax:10}),both],[.3,STANCE,both]],   // steps back from the side kick and blocks
   tough:[                                           // barely notices the hit
-    [.23,STANCE,both],[.05,P({px:-10,lean:.05}),out],[.2,STANCE,both]],
-  duck:[                                            // ducks under the kick
-    [.1,STANCE,both],[.15,P({px:-16,py:-160,lean:.5,head:.1,nhx:66,nhy:-20,fhx:104,fhy:-34,nax:-112}),out],[.16,P({px:-12,py:-156,lean:.53,head:.1,nhx:66,nhy:-20,fhx:104,fhy:-34,nax:-112}),both],[.3,STANCE,both]],
+    [.05,P({px:-14,lean:.03,head:-.06}),out],[.2,STANCE,both]],
+  hurtHead:[                                        // the head snaps back, the guard opens
+    [.07,P({px:-36,py:-230,lean:-.2,yaw:.5,hyaw:.7,head:-.4,nhx:12,nhy:34,fhx:112,fhy:16}),out],
+    [.13,P({px:-42,py:-226,lean:-.24,yaw:.46,hyaw:.7,head:-.34,nhx:2,nhy:48,fhx:104,fhy:32}),both],
+    [.17,P({px:-24,py:-226,lean:.06,head:.12,nhx:40,nhy:22,fhx:118,fhy:-6}),both],[.18,STANCE,both]],
+  hurtBody:[                                        // folds over the hit
+    [.07,P({px:-50,py:-224,lean:.42,yaw:.9,head:.28,nhx:74,nhy:58,fhx:96,fhy:62}),out],
+    [.15,P({px:-56,py:-214,lean:.48,yaw:.86,head:.24,nhx:58,nhy:78,fhx:78,fhy:84}),both],
+    [.18,P({px:-28,py:-224,lean:.2,head:.1,nhx:50,nhy:36,fhx:112,fhy:6}),both],[.18,STANCE,both]],
+  fall:[                                            // hit in the air: drops down off balance
+    [.26,P({px:-30,py:-204,lean:-.12,head:-.24,nhx:6,nhy:36,fhx:118,fhy:8,nax:-112,nay:-36}),inn],
+    [.1,P({px:-26,py:-176,lean:.34,head:.14,nhx:50,nhy:40,fhx:108,fhy:24}),out],[.24,STANCE,both]],
 };
 
 /* Position of the headband knot behind the head */
@@ -65,10 +90,62 @@ export class Raito extends Fighter<RaitoMove>{
 
   constructor(){super(B,STANCE,MOVES)}
 
+  /* What the player asks for: direction -1, 0 or 1, and crouching */
+  go={x:0,down:false};
+  /* Place on the stage and the limits of walking */
+  x=0;
+  room:[number,number]=[0,0];
+  private step=0;                  // distance walked in the current step, 0–STEP
+  private stride=0;                // how much of the step shows, 0–1
+  private heading=0;
+  private low=0;                   // 0 = standing, 1 = crouching
+
+  get crouching(){return this.low>.6}
+  private get hurt(){return this.move==='hurtHead'||this.move==='hurtBody'||this.move==='fall'}
+
+  /* Does a blow at q touch the head, body or thighs? q is measured from RaitoZ's place. */
+  touches(q:Pt){
+    const s=this.pose,near=(a:Pt,b:Pt,r:number)=>{const x=b.x-a.x,y=b.y-a.y,k=clamp(((q.x-a.x)*x+(q.y-a.y)*y)/(x*x+y*y||1));return Math.hypot(a.x+x*k-q.x,a.y+y*k-q.y)<r};
+    const top=pt(s.head.x+4+sin(s.ha)*60,s.head.y-cos(s.ha)*60);
+    return near(s.head,top,54)||near(s.pel,s.neck,66)||near(s.pel,s.nk,44)||near(s.pel,s.fk,44);
+  }
+  /* Takes a blow at q: the reaction depends on where it lands */
+  takeHit(q:Pt,light=false){
+    if(this.move==='leap'&&this.mt>TAKE_OFF&&this.mt<LANDING)this.react('fall');
+    else if(!light)this.react(q.y<this.pose.neck.y+24?'hurtHead':'hurtBody');
+    else if(!this.move)this.react('tough');
+  }
+
+  protected posture(p:Pose,dt:number):Pose{
+    const {go}=this,air=this.move==='leap'&&this.mt>TAKE_OFF&&this.mt<LANDING,walking=!this.move&&!go.down&&this.low<.3;
+    this.low=clamp(this.low+(go.down&&!this.move?dt:-dt)/.11);
+    // a started step is finished before stopping, so the feet do not slide
+    const finishing=walking&&!go.x&&this.step>0,dir=finishing?this.heading:walking||air?go.x:0;
+    const x=clamp(this.x+dir*dt*(air?AIR:dir>0?FORWARD:BACK),...this.room),d=x-this.x;this.x=x;
+    if(walking&&d){
+      const s=this.step+d;this.heading=dir;
+      this.stride=this.step?Math.min(1,this.stride+dt*10):1;
+      this.step=finishing&&(s<=0||s>=STEP)?0:(s+STEP)%STEP;
+    }else{this.stride=Math.max(0,this.stride-dt*10);if(!this.stride)this.step=0}
+    if(this.hurt&&this.mt<.25)this.x=clamp(this.x-dt*300*(1-this.mt/.25),...this.room);      // the hit pushes back
+    if(this.low)p=blend(p,CROUCH,both(this.low));
+    return this.step?this.stepPose(p):p;
+  }
+
+  /* The front foot moves during the first half of a step and the rear foot during the second. The other one stays in place on the floor. */
+  private stepPose(p:Pose):Pose{
+    const u=this.step/STEP,k=this.stride,front=clamp(u*2),rear=clamp(u*2-1),lift=(v:number)=>16*k*sin(Math.PI*v);
+    return{...p,py:p.py-(lift(front)+lift(rear))*.25,
+      fax:p.fax+(both(front)-u)*STEP*k,fay:p.fay-lift(front),nax:p.nax+(both(rear)-u)*STEP*k,nay:p.nay-lift(rear)};
+  }
+
+  /* Point where the current attack hits */
+  hitPoint(s:Solved){return this.move==='stepKick'?pt(s.na.x+34,s.na.y-6):pt(s.nw.x+40,s.nw.y-4)}
+
   protected cloth(s:Solved,time:number,h:number){
-    const tie=tieAt(s),kn=s.knot;
-    this.belt.forEach((c,i)=>simulate(c,kn.x+(i?5:-5),kn.y+6,time,h,i?70:-110,0,i*2));
-    this.band.forEach((c,i)=>simulate(c,tie.x,tie.y+i*4,time,h,-1250+i*250,650,i*1.7));
+    const tie=tieAt(s),kn=s.knot,carry=this.move==='leap'?.95:.7;   // no tangles in a jump
+    this.belt.forEach((c,i)=>simulate(c,kn.x+(i?5:-5),kn.y+6,time,h,i?70:-110,0,i*2,carry));
+    this.band.forEach((c,i)=>simulate(c,tie.x,tie.y+i*4,time,h,-1250+i*250,650,i*1.7,carry));
   }
 
   /* ---------- Body parts ---------- */
@@ -117,7 +194,7 @@ export class Raito extends Fighter<RaitoMove>{
       this.line(INK,2.2,[-3,-11],[6,11]);});
   }
   private head(s:Solved){
-    const g=this.g;
+    const g=this.g,pain=this.hurt&&this.mt<.36;
     this.at(s.head,s.ha,()=>{
       const F=(c:string,d:string)=>{g.fillStyle=c;g.fill(new Path2D(d))},L=(c:string,w:number,d:string)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.stroke(new Path2D(d))};
       const BR='#6b3422';                                         // soft brush inside the face
@@ -143,15 +220,17 @@ export class Raito extends Fighter<RaitoMove>{
         L('#98908f',0.9,'M24,-3 L24.500,3');L('#98908f',0.9,'M28,-3 L28,4');L('#98908f',0.9,'M31.500,-4 L31,2');
       },6);
       // mouth
+      if(pain)this.shape(new Path2D('M20,-15 C24,-19 33,-19 37,-15 C37,-8 33,-4 28,-4 C23,-4 20,-9 20,-15 Z'),{lo:'#4a1013'},()=>F('#f6f1e6','M18,-17 L39,-17 L38,-13 C32,-14 25,-14 20,-13 Z'),3.6);else{
       F('#b06a50','M21.500,-13 C25,-12.500 31,-12.500 35,-13.500 C33,-9.500 24,-9 21.500,-13 Z');
       L('#3b1a14',2,'M20,-13.500 C23,-13.800 26,-14.500 28.500,-13.800 C31,-14.500 33.500,-14.300 36,-14');
+      }
       // lines: cheek, corner of the eye, under the eye
       L('#9a5a3c',1.5,'M20.500,-27 C17.500,-24 16.500,-21 16,-17');
       L('#9a5a3c',1.3,'M4,-45 L0,-47');L('#9a5a3c',1.3,'M4,-43 L0,-42');L('#9a5a3c',1.3,'M10,-37.500 C14,-35.500 18,-36 21,-38');
       // eyes
       const eye=(d:string,x:number,y:number,r:number)=>{const e=new Path2D(d);g.save();g.clip(e);F('#f6ecdf',d);g.fillStyle='#4a2817';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
         g.fillStyle='#120a09';g.beginPath();g.arc(x,y,r*.55,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x+1,y-1.3,.9,0,TAU);g.fill();g.restore();};
-      const eyeOpen=this.eyeOpen;
+      const eyeOpen=pain?0:this.eyeOpen;
       if(eyeOpen<.97){L('#9a5a3c',1.3,'M8,-45 C12,-49 18,-49 22.500,-45');L('#9a5a3c',1.2,'M32,-45 C34,-48.500 37,-48.500 39.500,-45.500');}
       g.save();g.translate(0,-41.500);g.scale(1,Math.max(.04,eyeOpen));g.translate(0,41.500);
       eye('M8,-43.500 C11,-48 18,-48.500 22.500,-43.500 C19,-40.500 12,-40.500 8,-43.500 Z',16.500,-44.300,3.3);

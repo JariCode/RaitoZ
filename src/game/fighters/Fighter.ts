@@ -60,9 +60,9 @@ export function chain(n:number,len:number,dx:number):Chain{
   const a:Link[]=[];for(let i=0;i<n;i++)a.push({x:dx*i*len,y:i*len,ox:dx*i*len,oy:i*len});
   return Object.assign(a,{len});
 }
-export function simulate(c:Chain,ax:number,ay:number,t:number,h:number,wind:number,lift:number,ph:number){
+export function simulate(c:Chain,ax:number,ay:number,t:number,h:number,wind:number,lift:number,ph:number,carry=.7){
   // the ribbon partly follows its attachment point, so it does not tangle in fast moves
-  const mx=(ax-c[0].x)*.7,my=(ay-c[0].y)*.7;
+  const mx=(ax-c[0].x)*carry,my=(ay-c[0].y)*carry;
   for(const q of c){q.x+=mx;q.ox+=mx;q.y+=my;q.oy+=my}
   c[0].x=c[0].ox=ax;c[0].y=c[0].oy=ay;
   for(let i=1;i<c.length;i++){const q=c[i],vx=(q.x-q.ox)*.965,vy=(q.y-q.oy)*.965;q.ox=q.x;q.oy=q.y;
@@ -202,11 +202,13 @@ export abstract class Fighter<M extends string> extends Pen{
   pose!:Solved;                    // latest pose, set by update
   protected move:M|null=null;
   private next:M|null=null;
+  private start:Pose;              // pose the current move starts from
+  private last:Pose;
   protected mt=0;
   private acc=0;
   private ready=false;
 
-  constructor(private body:Body,private stance:Pose,private moves:Record<M,Keyframe[]>){super()}
+  constructor(private body:Body,private stance:Pose,private moves:Record<M,Keyframe[]>){super();this.start=this.last=stance}
 
   /* Fighter appearance */
   protected abstract paint(s:Solved):void;
@@ -216,7 +218,9 @@ export abstract class Fighter<M extends string> extends Pen{
   get busy(){return this.move!==null}
 
   /* Starts a move. A move pressed during another one waits for its turn. */
-  act(n:M){if(this.move){this.next=n;return}this.move=n;this.mt=0}
+  act(n:M){if(this.move){this.next=n;return}this.move=n;this.mt=0;this.start=this.stance}
+  /* Interrupts everything and starts a move from the present pose, for example when hit */
+  protected react(n:M){this.move=n;this.next=null;this.mt=0;this.start=this.last}
 
   update(dt:number,time:number){
     const h=1/120,knot=this.pose?.knot;
@@ -234,16 +238,19 @@ export abstract class Fighter<M extends string> extends Pen{
   /* Skeleton for a pose at the given time */
   solveAt(p:Pose,time:number,idle=1):Solved{return solve(this.body,p,time,idle)}
 
+  /* Changes the pose of a move or stance, for example while walking */
+  protected posture(p:Pose,_dt:number):Pose{return p}
+
   private nextPose(dt:number,time:number){
-    const p=this.currentPose(dt);return this.solveAt(p,time,this.move?0:1);
+    this.last=this.currentPose(dt);const p=this.posture(this.last,dt);return this.solveAt(p,time,this.move?0:1);
   }
 
   private currentPose(dt:number):Pose{
     if(!this.move)return this.stance;
-    this.mt+=dt;let t=this.mt,from=this.stance;
+    this.mt+=dt;let t=this.mt,from=this.start;
     for(const [d,to,e] of this.moves[this.move]){
       if(t<d)return blend(from,to,e(t/d));
       t-=d;from=to;}
-    this.move=this.next;this.next=null;this.mt=0;return this.stance;
+    this.move=this.next;this.next=null;this.mt=0;this.start=this.stance;return this.stance;
   }
 }
