@@ -14,7 +14,7 @@ export interface Strike {
 
 /* reach = how far the blow lands from the attacker. high = at head height, passes over a crouching fighter.
    above = comes down from above. light = barely hurts. low = sweeps the legs, a jump avoids it.
-   does = RaitoZ's reaction to a body or leg hit, when it is not the usual one. rapid and clawed cover a whole series of hits to the head, reeled is a hard kick to the head.
+   does = RaitoZ's reaction to a body or leg hit, when it is not the usual one. rapid, clawed and slapped cover a whole series of hits to the head, reeled is a hard kick to the head.
    raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit.
    dodge = the opponent gets out of the way of RaitoZ's strike, it never lands.
    weak = RaitoZ blocks it by himself when he stands still. The value tells how high his arms meet it.
@@ -30,7 +30,18 @@ export interface Exchange {
   low?: boolean;
   weak?: 'low' | 'body';
   check?: boolean;
-  does?: 'gut' | 'gutFar' | 'pushed' | 'buckle' | 'swept' | 'rapid' | 'clawed' | 'reeled' | 'fall';
+  does?:
+    | 'gut'
+    | 'gutFar'
+    | 'pushed'
+    | 'buckle'
+    | 'swept'
+    | 'rapid'
+    | 'clawed'
+    | 'reeled'
+    | 'slapped'
+    | 'flung'
+    | 'fall';
   raito?: RaitoMove;
   dodge?: boolean;
   hold?: 'front' | 'between';
@@ -58,6 +69,7 @@ const BEHIND = 90; // room for a foot or the head at the edge of the screen
 const PAIN: Record<string, [number, number]> = {
   hurtHead: [0, 0.45],
   hurtBody: [0, 0.45],
+  hurtLeg: [0, 0.8],
   push: [0, 0.45],
   'held-throw': [0.94, 9],
   'held-lock': [0.94, 9],
@@ -66,22 +78,33 @@ const PAIN: Record<string, [number, number]> = {
 };
 
 export abstract class Rival extends Fighter<string> {
-  /* Head and body at rest, RaitoZ aims at these */
+  /* Head, body and front knee at rest, RaitoZ aims at these */
   readonly targets: Record<Zone, Pt>;
   /* Length of a straight arm */
   readonly reach: number;
 
-  /* gap = distance between the fighters in the match. Hits and holds come for every opponent from reactions, moves can replace them. */
+  /* size = how much larger than RaitoZ the figure is drawn. Poses are in its own coordinates, targets and contact on the stage.
+     gap = distance between the fighters in the match. Hits and holds come for every opponent from reactions, moves can replace them. */
   constructor(
     body: Body,
     stance: Pose,
     moves: Record<string, Keyframe[]>,
     readonly gap = 366,
+    readonly size = 1,
   ) {
-    super(body, stance, { ...reactions(body, stance, gap), ...moves });
+    super(body, stance, { ...reactions(body, stance, gap, size), ...moves });
     this.reach = body.upper + body.fore - 2;
     const s = solve(body, stance, 0, 0);
-    this.targets = { head: pt(s.head.x + 10, s.head.y - 30), body: mix(s.pel, s.chest, 0.45) };
+    this.targets = {
+      head: this.onStage(pt(s.head.x + 10, s.head.y - 30)),
+      body: this.onStage(mix(s.pel, s.chest, 0.45)),
+      leg: this.onStage(s.fk),
+    };
+  }
+
+  /* A point of the figure in the size of the stage */
+  onStage(q: Pt): Pt {
+    return pt(q.x * this.size, q.y * this.size);
   }
 
   /* How each move hits */
@@ -89,6 +112,11 @@ export abstract class Rival extends Fighter<string> {
   /* Point where the current attack hits */
   hitPoint(s: Solved): Pt {
     return s.nw;
+  }
+
+  /* The same point at the present moment on the stage, measured from his place */
+  get contact() {
+    return this.onStage(this.hitPoint(this.pose));
   }
 
   /* An attacker is drawn in front of RaitoZ */
@@ -110,12 +138,17 @@ export abstract class Rival extends Fighter<string> {
   /* How far behind his place he reaches, feet and head included */
   get behind() {
     const { na, fa, head } = this.pose;
-    return BEHIND - Math.min(na.x, fa.x, head.x);
+    return BEHIND - Math.min(na.x, fa.x, head.x) * this.size;
   }
 
-  /* A figure turned away is mirrored, so the point is too */
+  /* q is on the stage, measured from his place. A figure turned away is mirrored, so the point is too. */
   touches(q: Pt) {
-    return super.touches(pt(q.x * this.pose.p.dir, q.y));
+    return this.meets(pt((q.x / this.size) * this.pose.p.dir, q.y / this.size));
+  }
+
+  /* The same in the figure's own coordinates */
+  protected meets(q: Pt) {
+    return super.touches(q);
   }
 
   /* Step towards RaitoZ before a hold: distance walked and how much of the step shows, 0–1 */
@@ -129,6 +162,9 @@ export abstract class Rival extends Fighter<string> {
   get grabbing() {
     return this.move ? this.exchanges[this.move]?.hold : undefined;
   }
+
+  /* Where the hands hold RaitoZ's waist (gw): how far along the line from the chest to the hip and how far beside it, near and far hand */
+  readonly waist: readonly [number, number, number, number] = [0.72, 40, 0.55, 44];
 
   /* Drawing order of the present hold */
   get layers(): HoldLayer[] {
@@ -162,7 +198,7 @@ export abstract class Rival extends Fighter<string> {
 
   /* RaitoZ's strike lands: interrupts whatever was going on */
   takeHit(does: Hurt) {
-    this.react(does);
+    this.react(this.can(does) ? does : 'hurtBody');
   }
 
   protected get pain() {
@@ -209,6 +245,11 @@ export abstract class Rival extends Fighter<string> {
   impactPoint(s: Solved): Pt {
     return s.chest;
   }
+
+  /* Times in the introduction when a stomp shakes the screen, in seconds */
+  readonly stomps: readonly number[] = [];
+  /* What flies in the air during the introduction, in the figure's coordinates */
+  drawEffects(_g: Ctx, _t: number) {}
 
   /* Pose and background colours on the split screen: centre, middle, edge and rays */
   abstract readonly versusPose: Pose;

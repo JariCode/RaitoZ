@@ -99,6 +99,12 @@ export interface Pose {
   of: number;
   cl: number;
   pm: number;
+  /* Iwao: near palm thrust (pf = far one), fists, wobbling belly, near knee outwards in a squat and weight of the arm swing (sa = its direction) */
+  pn: number;
+  ft: number;
+  jg: number;
+  sq: number;
+  sw: number;
 }
 
 /* Values of the special fields when nothing special happens */
@@ -144,6 +150,11 @@ export const PLAIN = {
   of: 0,
   cl: 0,
   pm: 0,
+  pn: 0,
+  ft: 0,
+  jg: 0,
+  sq: 0,
+  sw: 0,
 };
 
 /* [duration in seconds, pose, easing] */

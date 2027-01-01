@@ -242,9 +242,9 @@ export class FightScene extends Scene {
   private seize(m: RivalGrip, from: number) {
     const { rival, raito } = this;
     if (!rival) return;
-    const side = raito.x + GRIP_X;
+    const side = raito.x + rival.gap / 2;
     raito.seize(m, rival.elapsed);
-    raito.x = -GRIP_X;
+    raito.x = -rival.gap / 2;
     raito.update(0, this.time0);
     rival.stride = 0;
     this.shift = side;
@@ -274,8 +274,8 @@ export class FightScene extends Scene {
     const { rival, raito } = this;
     if (!rival) return;
     const x = this.rivalAt.x - raito.x;
-    const { head, body } = rival.targets;
-    raito.target = { head: pt(x - head.x, head.y), body: pt(x - body.x, body.y) };
+    const { head, body, leg } = rival.targets;
+    raito.target = { head: pt(x - head.x, head.y), body: pt(x - body.x, body.y), leg: pt(x - leg.x, leg.y) };
   }
 
   /* RaitoZ's strike: hits only if the fist or foot really touches the opponent */
@@ -296,7 +296,7 @@ export class FightScene extends Scene {
       if (rival.touches(pt(at.x - x + back, p.y - at.y))) {
         this.landed = true;
         if (rival.parrying) {
-          const q = rival.hitPoint(rival.pose);
+          const q = rival.contact;
           this.fx = { t: 0, size: 30, x: at.x - q.x, y: at.y + q.y };
           return;
         } // the arm guides it aside
@@ -333,7 +333,7 @@ export class FightScene extends Scene {
         connect(raito, rival, this.time0);
         const s = h.by === 'rival' ? rival.exchanges[h.m].strikes[h.blow] : null;
         if (s && t > s.at) {
-          const q = rival.hitPoint(rival.pose);
+          const q = rival.contact;
           h.blow++;
           this.fx = { t: 0, size: s.size, x: rival.gap / 2 - q.x, y: q.y };
         }
@@ -428,7 +428,7 @@ export class FightScene extends Scene {
     if (a.e.low && raito.retreat > 0.5) return;
     const blocked = raito.blocking && !a.e.low; // no block stops a sweep
     const at = this.rivalAt;
-    const p = rival.hitPoint(rival.pose);
+    const p = rival.contact;
     const x = at.x - p.x;
     const y = at.y + p.y;
     // up close the limb already reaches past him, so points behind the tip count too.
@@ -470,14 +470,14 @@ export class FightScene extends Scene {
     k.setTransform(q, 0, 0, q, this.D * this.GX, this.D * this.GY);
   }
 
-  /* Coordinates of a fighter: the same size as at the end of the intro. flip = -1 mirrors the fighter. */
-  private place(k: Ctx, fx = 0, flip = 1, fy = 0) {
+  /* Coordinates of a fighter: the same size as at the end of the intro. flip = -1 mirrors the fighter. size = larger than RaitoZ. */
+  private place(k: Ctx, fx = 0, flip = 1, fy = 0, size = 1) {
     const q = this.D * this.S * this.F;
     k.setTransform(
-      q * flip,
+      q * size * flip,
       0,
       0,
-      q,
+      q * size,
       this.D * this.GX + (fx + this.shift + this.shake.x) * q,
       this.D * this.GY + (fy + this.shake.y) * q,
     );
@@ -595,13 +595,17 @@ export class FightScene extends Scene {
         raito,
         rival,
         () => this.place(k, raito.x, raito.pose.p.dir),
-        () => this.place(k, rival.gap / 2 + late, -rival.pose.p.dir),
+        () => this.place(k, rival.gap / 2 + late, -rival.pose.p.dir, 0, rival.size),
         () => this.place(k),
       );
       const land = LANDS[m];
       this.place(k);
       if (land && by === 'raito')
-        dust(k, rival.gap / 2 - rival.pose.pel.x + (m === 'wrestle' ? 70 : 60), raito.elapsed - land);
+        dust(
+          k,
+          rival.gap / 2 - rival.pose.pel.x * rival.size + (m === 'wrestle' ? 70 : 60),
+          raito.elapsed - land,
+        );
       if (land && this.hold.by === 'rival')
         dust(k, raito.x + raito.pose.pel.x + (DUST_AT[this.hold.m] ?? -60), rival.elapsed - land);
       star(k, fx.x, fx.y, fx.size, fx.t);
@@ -615,10 +619,10 @@ export class FightScene extends Scene {
       raito.draw(k);
     };
     const drawRival = () => {
-      this.place(k, x, -rival.pose.p.dir, y);
+      this.place(k, x, -rival.pose.p.dir, y, rival.size);
       rival.draw(k);
     };
-    this.place(k, x, -rival.pose.p.dir, y);
+    this.place(k, x, -rival.pose.p.dir, y, rival.size);
     rival.drawTrail(k, rival.pose);
     if (rival.inFront) {
       drawRaito();

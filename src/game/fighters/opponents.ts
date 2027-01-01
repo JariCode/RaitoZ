@@ -6,6 +6,7 @@ import { Aoi } from './opponents/aoi';
 import { Bento } from './opponents/bento';
 import { Cobra } from './opponents/cobra';
 import { Haneul } from './opponents/haneul';
+import { Iwao } from './opponents/iwao';
 import { Karhu } from './opponents/karhu';
 import { Kuroda } from './opponents/kuroda';
 import { Long } from './opponents/long';
@@ -168,7 +169,10 @@ export const OPPONENTS: Opponent[] = [
     p: { py: -234, lean: 0.06, nhx: 92, nhy: 34, fhx: 136, fhy: -42, nay: -25, na: 0, nax: -96 },
   },
   {
-    name: 'Sumo',
+    name: 'Iwao',
+    style: 'Sumo',
+    create: () => new Iwao(),
+    split: 5.1,
     open: 1,
     bulk: 1.62,
     topknot: 1,

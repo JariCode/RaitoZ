@@ -25,6 +25,7 @@ export const LANDS: Partial<Record<Grip | RivalGrip, number>> = {
   triangle: 0.78,
   rearChoke: 1.18,
   ankleLock: 0.76,
+  lift: 1.46,
 };
 
 /* Where the dust rises, measured from RaitoZ's pelvis. In the other holds he falls backwards and it rises at -60. */
@@ -75,23 +76,24 @@ export function connect(raito: Raito, rival: Rival, time: number) {
   const d = p.dir;
   const t = raito.elapsed;
   const lock = raito.doing === 'lock';
-  // from the stage to RaitoZ's coordinates and back, and between the stage and the opponent
+  // from the stage to RaitoZ's coordinates and back, and the same for the opponent
   const toRaito = (q: Pt) => pt((q.x - raito.x) * d, q.y);
   const fromRaito = (q: Pt) => pt(q.x * d + raito.x, q.y);
-  const flip = (q: Pt) => pt(rival.gap / 2 - q.x, q.y);
+  const fromRival = (q: Pt) => pt(rival.gap / 2 - q.x * rival.size, q.y * rival.size);
+  const toRival = (q: Pt) => pt((rival.gap / 2 - q.x) / rival.size, q.y / rival.size);
   if (p.gk) {
     // hands behind the thighs
     const o = rival.pose;
-    const n = flip(mix(o.nh, o.nk, 0.5));
-    const f = flip(mix(o.fh, o.fk, 0.55));
+    const n = fromRival(mix(o.nh, o.nk, 0.5));
+    const f = fromRival(mix(o.fh, o.fk, 0.55));
     p = reach(raito, p, 'n', toRaito(pt(n.x + 30, n.y + 8)), p.gk);
     p = reach(raito, p, 'f', toRaito(pt(f.x + 36, f.y)), p.gk);
     raito.repose(p, time);
   }
   if (p.pk) {
     // hands press the chest or punch the face
-    const c = flip(rival.pose.chest);
-    const h = flip(rival.pose.head);
+    const c = fromRival(rival.pose.chest);
+    const h = fromRival(rival.pose.head);
     const face = toRaito(pt(h.x - 34, h.y - 44));
     p = reach(raito, p, 'n', toRaito(pt(c.x - 44, c.y - 44)), p.pk * (1 - p.un));
     p = reach(raito, p, 'f', toRaito(pt(c.x - 6, c.y - 52)), p.pk * (1 - p.uf));
@@ -103,7 +105,7 @@ export function connect(raito: Raito, rival: Rival, time: number) {
     // the wrist is between RaitoZ's hands: far fist behind it, near fist in front
     const w = fromRaito(raito.pose.fw);
     const s = rival.pose.fs;
-    const q = flip(pt(w.x - 8, w.y));
+    const q = toRival(pt(w.x - 8, w.y));
     const x = q.x - s.x;
     const y = q.y - s.y;
     const l = Math.hypot(x, y) || 1;
@@ -115,8 +117,8 @@ export function connect(raito: Raito, rival: Rival, time: number) {
     // elbow under the chin, forearm behind the neck
     const o = rival.pose;
     const s = raito.pose;
-    const n = flip(o.neck);
-    const h = flip(o.head);
+    const n = fromRival(o.neck);
+    const h = fromRival(o.head);
     const k = p.ck;
     const e = toRaito(pt(n.x - 26, n.y + 16));
     const a = Math.atan2(e.y - s.ns.y, e.x - s.ns.x);
@@ -131,7 +133,7 @@ export function connect(raito: Raito, rival: Rival, time: number) {
     const tp = rival.posed.tp;
     if (g > 0)
       rival.repose(
-        reach(rival, rival.posed, 'n', flip(pt(to.x - 10 - tp * 58, to.y - 14 + tp * 6)), g),
+        reach(rival, rival.posed, 'n', toRival(pt(to.x - 10 - tp * 58, to.y - 14 + tp * 6)), g),
         time,
       );
   }
@@ -141,8 +143,9 @@ export function connect(raito: Raito, rival: Rival, time: number) {
 function follow(raito: Raito, rival: Rival, time: number) {
   const r = raito.pose;
   const d = rival.posed.dir;
-  const toRival = (q: Pt) => pt((rival.gap / 2 - raito.x - q.x) * d, q.y);
-  const toRaito = (q: Pt) => pt(rival.gap / 2 - raito.x - q.x * d, q.y);
+  const { size, waist } = rival;
+  const toRival = (q: Pt) => pt(((rival.gap / 2 - raito.x - q.x) / size) * d, q.y / size);
+  const toRaito = (q: Pt) => pt(rival.gap / 2 - raito.x - q.x * size * d, q.y * size);
   // point beside the line from a to b: k = how far along it, d = how far beside it
   const beside = (a: Pt, b: Pt, k: number, d: number) => {
     const m = mix(a, b, k);
@@ -156,7 +159,7 @@ function follow(raito: Raito, rival: Rival, time: number) {
     p = reach(rival, p, 'f', toRival(far), k);
   };
   hold(beside(r.nh, r.nk, 0.62, 26), beside(r.fh, r.fk, 0.5, 30), p.gk);
-  hold(beside(r.chest, r.pel, 0.72, 40), beside(r.chest, r.pel, 0.55, 44), p.gw);
+  hold(beside(r.chest, r.pel, waist[0], waist[1]), beside(r.chest, r.pel, waist[2], waist[3]), p.gw);
   hold(mix(r.ns, r.neck, 0.25), mix(r.fs, r.fe, 0.25), p.gc);
   hold(mix(mix(r.ns, r.neck, 0.55), r.pel, 0.22), mix(r.fe, r.fw, 0.25), p.gj);
   // both hands behind the neck
@@ -270,8 +273,8 @@ export function drawHold(
       rival.drawHeldArm(
         g,
         pt(
-          rival.gap / 2 - raito.x - (s.nw.x + Math.cos(d) * 14) * raito.posed.dir,
-          s.nw.y + Math.sin(d) * 14,
+          (rival.gap / 2 - raito.x - (s.nw.x + Math.cos(d) * 14) * raito.posed.dir) / rival.size,
+          (s.nw.y + Math.sin(d) * 14) / rival.size,
         ),
       );
     } else {

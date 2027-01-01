@@ -100,12 +100,23 @@ function versus(st: Stage, o: Opponent) {
       : 5 * Math.max(0, ...rival.impacts.map((h) => (t > h ? Math.exp(-(t - h) * 16) : 0)));
     g.save();
     g.translate(x + shake * sin(t * 90), shake * cos(t * 80));
-    g.scale(-1, 1);
+    g.scale(-rival.size, rival.size);
     rival.drawTrail(g, s);
     rival.drawPose(g, s);
+    rival.drawEffects(g, t);
     const at = rival.impactPoint(s);
     for (const h of rival.impacts) if (t > h) star(g, at.x, at.y, 54, t - h);
     g.restore();
+    // a stomp shakes the whole picture
+    const jolt = calm.matches
+      ? 0
+      : 7 * Math.max(0, ...rival.stomps.map((h) => (t > h ? Math.exp(-(t - h) * 8) : 0)));
+    if (jolt > 0.1) {
+      cam();
+      const unit = g.getTransform().a;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(g.canvas, jolt * sin(t * 70) * unit, jolt * cos(t * 60) * unit);
+    }
     // the fighter is a shadow until he steps into the light
     const dark = 1 - seg(t, 0.5, 1.45);
     if (dark > 0) {

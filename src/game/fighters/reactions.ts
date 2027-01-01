@@ -5,7 +5,7 @@ import type { Body, Keyframe, Pose } from './Fighter';
 import type { Grip, Hurt } from './raitoMoves';
 
 export type Held = `held-${Grip}`;
-type Reaction = Hurt | Held;
+type Reaction = Exclude<Hurt, 'hurtLeg'> | Held;
 
 const LEGS = 284;
 const SHOULDER = 54;
@@ -17,7 +17,8 @@ const TAP = (a: Pose, b: Pose, n: number, d: number) =>
     [d, b, inn],
   ]).flat();
 
-export function reactions(body: Body, stance: Pose, gap: number): Record<Reaction, Keyframe[]> {
+/* size = how much larger the opponent is drawn: his place and height in the holds are divided by it */
+export function reactions(body: Body, stance: Pose, gap: number, size = 1): Record<Reaction, Keyframe[]> {
   /* ---------- Hits: hip and feet as changes to the stance ---------- */
   const hurt = (px: number, py: number, nax: number, fax: number, q: Partial<Pose>): Pose => ({
     ...stance,
@@ -103,6 +104,7 @@ export function reactions(body: Body, stance: Pose, gap: number): Record<Reactio
   /* ---------- Holds ---------- */
   /* X = place of the hip on the stage, n and f = ankles [forward, down] from the hip. Shorter legs stand lower, the feet stay on the floor. */
   const k = (body.thigh + body.shin) / LEGS;
+  const lift = (size - 1) * 150; // a larger body is thicker, so its hip stays higher above the mat
   const OP = (
     X: number,
     py: number,
@@ -110,8 +112,8 @@ export function reactions(body: Body, stance: Pose, gap: number): Record<Reactio
     f: [number, number],
     q: Partial<Pose> = {},
   ): Pose => {
-    const px = gap / 2 - X;
-    const y = !q.rot && py < -200 ? py + n[1] * (1 - k) : py;
+    const px = (gap / 2 - X) / size;
+    const y = !q.rot && py < -200 ? py + n[1] * (1 - k) : (q.rot ? py - lift : py) / size;
     // hands are measured from the shoulders, so they stay in front of wide ones too
     const o = { ...stance, ...q };
     const wide = body.sw * Math.cos(o.yaw) - SHOULDER * Math.cos(q.yaw ?? YAW);

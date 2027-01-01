@@ -79,6 +79,14 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['weak', 'Potku (heikko)'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Iwao: [
+    ['palms', 'Kämmensarja'],
+    ['charge', 'Rynnäkkö'],
+    ['lift', 'Nosto vyöstä ja pudotus'],
+    ['slap', 'Hidas läimäys'],
+    ['hit', 'RaitoZ potkaisee vatsaan'],
+    ['leg', 'RaitoZ potkaisee jalkaan'],
+  ],
   Singha: [
     ['teep', 'Etupotku'],
     ['low', 'Potku reiteen'],

@@ -37,6 +37,7 @@ import {
 import type { RaitoMove, RivalGrip, Threat, Zone } from './raitoMoves';
 import { RAITO_HELD_BY_AOI } from './opponents/aoiHolds';
 import { RAITO_HELD_BY_COBRA } from './opponents/cobraHolds';
+import { RAITO_HELD_BY_IWAO } from './opponents/iwaoHolds';
 import { RAITO_HELD_BY_KARHU } from './opponents/karhuHolds';
 import { RAITO_HELD_BY_SINGHA } from './opponents/singhaHolds';
 export { B, P, STANCE } from './raitoMoves';
@@ -68,7 +69,14 @@ export const tieAt = (s: Solved) => {
 export type Parts = Partial<Record<'sh' | 'fa' | 'fl' | 'nl' | 'bo' | 'he' | 'na', boolean>>;
 export const ALL_PARTS: Parts = { sh: true, fa: true, fl: true, nl: true, bo: true, he: true, na: true };
 
-const LYING = 170; // distance from the edge that a RaitoZ lying on his back needs, more than when standing
+/* Moves that carry RaitoZ backwards: room they need at the edge, more than when standing, and the time to get there */
+const CARRIED: Partial<Record<RaitoMove, [room: number, time: number]>> = {
+  swept: [170, SWEPT_LANDS],
+  flung: [120, 0.3],
+};
+
+/* Speed at which a hit pushes him back, when it is not the usual one */
+const PUSHED: Partial<Record<RaitoMove, number>> = { pushed: 1100, flung: 2000 };
 
 /* What happens to RaitoZ in the opponents' holds */
 const RAITO_HELD = {
@@ -76,6 +84,7 @@ const RAITO_HELD = {
   ...RAITO_HELD_BY_AOI,
   ...RAITO_HELD_BY_SINGHA,
   ...RAITO_HELD_BY_COBRA,
+  ...RAITO_HELD_BY_IWAO,
 };
 
 export class Raito extends Fighter<RaitoMove> {
@@ -166,6 +175,8 @@ export class Raito extends Fighter<RaitoMove> {
       this.move === 'rapid' ||
       this.move === 'clawed' ||
       this.move === 'reeled' ||
+      this.move === 'slapped' ||
+      this.move === 'flung' ||
       this.move === 'fall'
     );
   }
@@ -189,9 +200,9 @@ export class Raito extends Fighter<RaitoMove> {
   takeHit(q: Pt, light = false, does: RaitoMove = 'hurtBody', blocked = this.blocking) {
     if (blocked) this.jolt = light ? 0.4 : 1;
     else if (this.airborne) this.react('fall');
-    else if (does === 'rapid' || does === 'clawed') {
+    else if (does === 'rapid' || does === 'clawed' || does === 'slapped') {
       if (this.move !== does && this.move !== 'fall') this.react(does); // one reaction covers the whole series
-    } else if (does === 'reeled') this.react(does);
+    } else if (does === 'reeled' || does === 'flung') this.react(does);
     else if (!light) this.react(q.y < this.pose.neck.y + 24 ? 'hurtHead' : does);
     else if (!this.move) this.react('tough');
   }
@@ -275,14 +286,15 @@ export class Raito extends Fighter<RaitoMove> {
       if (!this.stride) this.step = 0;
     }
     if (this.hurt && this.mt < 0.25) {
-      const speed = this.move === 'pushed' ? 1100 : 300; // the hit pushes back, a tackle far
+      const speed = PUSHED[this.move!] ?? 300; // the hit pushes back, a tackle far
       this.x = clamp(this.x - dt * speed * (1 - this.mt / 0.25), ...this.room);
     }
-    // he falls on his back: room for the head at the edge of the screen
-    if (this.move === 'swept') {
+    // falls on his back or flies far: room for him at the edge of the screen
+    const carried = this.move && CARRIED[this.move];
+    if (carried) {
       const [edge, limit] = this.room;
-      const x = Math.min(limit, edge + LYING);
-      if (this.x < x) this.x = lerp(this.x, x, clamp(this.mt / SWEPT_LANDS));
+      const x = Math.min(limit, edge + carried[0]);
+      if (this.x < x) this.x = lerp(this.x, x, clamp(this.mt / carried[1]));
     }
     if (this.shield) p = blend(p, this.cover, both(this.shield));
     if (this.low) p = blend(p, CROUCH, both(this.low));

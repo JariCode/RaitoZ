@@ -10,12 +10,14 @@ export type KarhuGrip = 'reverseLift' | 'slam' | 'suplex' | 'pin';
 export type AoiGrip = 'outerReap' | 'shoulderThrow' | 'armlock' | 'circleThrow';
 export type SinghaGrip = 'clinch';
 export type CobraGrip = 'takedown' | 'armBar' | 'keyLock' | 'triangle' | 'rearChoke' | 'ankleLock';
-export type RivalGrip = KarhuGrip | AoiGrip | SinghaGrip | CobraGrip;
+export type IwaoGrip = 'lift';
+export type RivalGrip = KarhuGrip | AoiGrip | SinghaGrip | CobraGrip | IwaoGrip;
 export type RaitoHeld = `held-${RivalGrip}`;
 export type RaitoMove =
   | 'punch'
   | 'hook'
   | 'kick'
+  | 'legkick'
   | 'side'
   | 'round'
   | 'jump'
@@ -33,6 +35,8 @@ export type RaitoMove =
   | 'rapid'
   | 'clawed'
   | 'reeled'
+  | 'slapped'
+  | 'flung'
   | 'fall';
 export const B: Body = {
   torso: 165,
@@ -1097,10 +1101,34 @@ const LIE = (q: Partial<Pose> = {}) =>
 const JOLT = (x: number, head: number, lean: number) =>
   P({ px: x, py: -228, lean, yaw: 0.6, hyaw: 0.75, head, nhx: 30, nhy: 36, fhx: 110, fhy: 14, nax: -84 + x });
 
+/* Head and chest thrown back by a palm thrust. i = how many he has taken, other = turned the other way. */
+const SLAP = (i: number, other: number) =>
+  P({
+    px: -26 - i * 24,
+    py: -230,
+    lean: -0.18,
+    yaw: other ? 0.95 : 0.5,
+    hyaw: 0.7,
+    head: other ? -0.3 : -0.16,
+    nhx: 20,
+    nhy: 20,
+    fhx: 110,
+    fhy: 16,
+    nax: -130 - i * 22,
+    na: 0.4,
+    fax: 78 - i * 24,
+  });
+
 export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
   punch: PUNCH,
   hook: HOOK,
   kick: FRONT,
+  /* the same kick low, the sole pushes the front leg */
+  legkick: FRONT.map(([d, q, e]) => [
+    d,
+    q.fax > 300 ? { ...q, py: -238, lean: -0.3, fax: 310, fay: -128, fa: -1.15 } : q,
+    e,
+  ]),
   side: SIDE,
   round: ROUND,
   jump: JUMP,
@@ -1346,6 +1374,60 @@ export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
     [0.2, P({ px: -42, py: -226, lean: 0.06, head: 0.12, nhx: 40, nhy: 22, fhx: 118, fhy: -6 }), both],
     [0.24, STANCE, both],
   ],
+  /* series of palm thrusts: driven back step by step */
+  slapped: [
+    [0.06, SLAP(0, 0), out],
+    [0.14, SLAP(0.4, 0), both],
+    [0.06, SLAP(1, 1), out],
+    [0.14, SLAP(1.4, 1), both],
+    [0.06, SLAP(2, 0), out],
+    [0.14, SLAP(2.4, 0), both],
+    [0.06, SLAP(3.2, 1), out],
+    [0.2, SLAP(3.8, 1), both],
+    [0.5, STANCE, both],
+  ],
+  /* rammed: flies even further back */
+  flung: [
+    [
+      0.08,
+      P({
+        px: -80,
+        py: -226,
+        lean: 0.34,
+        head: 0.3,
+        nhx: 70,
+        nhy: 40,
+        fhx: 114,
+        fhy: 30,
+        nax: -150,
+        fax: 40,
+      }),
+      out,
+    ],
+    [
+      0.26,
+      P({
+        px: -210,
+        py: -200,
+        lean: 0.02,
+        head: 0.06,
+        nhx: 40,
+        nhy: 50,
+        fhx: 100,
+        fhy: 20,
+        nax: -320,
+        na: 0.4,
+        fax: -96,
+      }),
+      out,
+    ],
+    [
+      0.26,
+      P({ px: -196, py: -212, lean: 0.16, nhx: 50, nhy: 20, fhx: 100, fhy: 0, nax: -306, na: 0.4, fax: -90 }),
+      both,
+    ],
+    [0.44, STANCE, both],
+  ],
   /* many quick hits: steps back while the head shakes */
   rapid: [
     [0.05, JOLT(-14, -0.2, -0.04), out],
@@ -1395,8 +1477,8 @@ export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
 
 /* ---------- Where the strikes land ---------- */
 /* at = time of the hit, size = impact star, part = ankle or wrist that hits and the contact point from it, to = aimed at, does = what it does to the opponent */
-export type Zone = 'head' | 'body';
-export type Hurt = 'hurtHead' | 'hurtBody' | 'push';
+export type Zone = 'head' | 'body' | 'leg';
+export type Hurt = 'hurtHead' | 'hurtBody' | 'push' | 'hurtLeg';
 export interface Hit {
   at: number;
   size: number;
@@ -1410,14 +1492,19 @@ export const HITS: Partial<Record<RaitoMove, Hit>> = {
   punch: { at: 0.17, size: 54, part: 'nw', from: [40, -4], to: 'head', does: 'hurtHead' },
   hook: { at: 0.25, size: 54, part: 'fw', from: [40, -4], to: 'head', does: 'hurtHead' },
   kick: { at: 0.25, size: 58, part: 'fa', from: [34, -6], to: 'body', does: 'hurtBody' },
+  legkick: { at: 0.25, size: 66, part: 'fa', from: [34, -6], to: 'leg', does: 'hurtLeg' },
   side: { at: 0.34, size: 64, part: 'na', from: [30, -6], to: 'body', does: 'push' },
   round: { at: 0.385, size: 60, part: 'na', from: [42, -10], to: 'head', does: 'hurtHead' },
   jump: { at: 0.38, size: 66, part: 'fa', from: [34, -6], to: 'body', does: 'push' },
 };
 
-/* Where the head and body of the opponent are in the original drawings of the strikes, measured from RaitoZ.
+/* Where the head, body and front knee of the opponent are in the original drawings of the strikes, measured from RaitoZ.
    Strikes are shifted by the difference to the real opponent. */
-export const AIMED: Record<Zone, [number, number]> = { head: [383.8, -479.9], body: [402.1, -338.1] };
+export const AIMED: Record<Zone, [number, number]> = {
+  head: [383.8, -479.9],
+  body: [402.1, -338.1],
+  leg: [344, -134],
+};
 export const REACH_EXTRA = 40; // RaitoZ can step this much further than in the drawings
 const GRIPS: readonly string[] = ['throw', 'lock', 'wrestle', 'choke'];
 export const isGrip = (m: string | null): m is Grip => m !== null && GRIPS.includes(m);
