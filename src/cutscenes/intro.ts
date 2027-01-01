@@ -553,6 +553,18 @@ function makeFace(st: Stage): Draw {
 }
 
 /* ---------- 4. Corridor ---------- */
+/* RaitoZ's shadow on the corridor floor. The light is in front of him, so it falls towards the viewer: legs, jacket, arms and head. */
+const SHADOW = new Path2D(
+  'M-42,-6 Q-26,-14 -10,-6 L-6,34 L6,34 L10,-6 Q26,-14 42,-6 L60,44 Q84,50 92,70 L98,92 Q96,112 62,116 L34,120 Q38,152 0,154 Q-38,152 -34,120 L-62,116 Q-96,112 -98,92 L-92,70 Q-84,50 -60,44 Z',
+);
+function walkerShadow(g: CanvasRenderingContext2D) {
+  const q = g.createLinearGradient(0, -10, 0, 156);
+  q.addColorStop(0, '#14080ba0');
+  q.addColorStop(1, '#14080b30');
+  g.fillStyle = q;
+  g.fill(SHADOW);
+}
+
 function sceneHall(st: Stage, t: number) {
   const { g, pen, cam, fill, X0, Y0 } = st;
   const { glow, mist, lamp: lampImg } = sprites();
@@ -696,13 +708,7 @@ function sceneHall(st: Stage, t: number) {
   g.save();
   g.translate(0, lerp(268, 206, t / 3.7));
   g.scale(s, s);
-  g.fillStyle = '#14080b70';
-  g.beginPath();
-  g.moveTo(-46, -8);
-  g.lineTo(46, -8);
-  g.lineTo(120, 210);
-  g.lineTo(-120, 210);
-  g.fill();
+  walkerShadow(g);
   backView(pen, t, 1);
   g.restore();
   cam();
