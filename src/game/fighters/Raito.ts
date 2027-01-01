@@ -1,6 +1,10 @@
-/* Raito: appearance, poses and moves. */
-import {Fighter,INK,TAU,blend,both,chain,clamp,inn,lerp,mix,out,pt,simulate} from './Fighter';
-import type {Body,Keyframe,Pose,Pt,Solved,Tones} from './Fighter';
+/* Raito: appearance and how he moves. Measurements, poses and moves are in raitoMoves.ts. */
+import {Fighter,INK,TAU,blend,both,chain,clamp,lerp,mix,near,pt,seg,simulate} from './Fighter';
+import type {Ctx,Pose,Pt,Solved,Tones} from './Fighter';
+import {AIMED,AIR,B,BACK,CROUCH,FORWARD,GUARDS,HITS,LANDING,MOVES,REACH_EXTRA,STANCE,STEP,TAKE_OFF,isGrip} from './raitoMoves';
+import type {RaitoMove,Threat,Zone} from './raitoMoves';
+export {B,P,STANCE} from './raitoMoves';
+export type {RaitoMove} from './raitoMoves';
 
 const sin=Math.sin, cos=Math.cos;
 
@@ -12,73 +16,12 @@ export const SKINFAR:Tones={lo:'#8a4d35',mid:'#b87649',hi:'#d79a66'};
 export const RED='#c9202c';
 export const REDLO='#8c1320', WHITE='#f8f0e2', WHITELO='#c9b8a6';
 
-/* ---------- Measurements, poses and moves ---------- */
-export type RaitoMove='punch'|'kick'|'high'|'tough'|'stepKick'|'leap'|'hurtHead'|'hurtBody'|'fall';
-export const B:Body={torso:165,chest:142,sw:64,sd:42,hw:30,thigh:132,shin:126,upper:90,fore:84};
-
-export const STANCE:Pose={px:-8,py:-236,lean:.1,yaw:.72,hyaw:.8,head:.02,
-  nhx:46,nhy:12,fhx:130,fhy:-22, nax:-112,nay:-38,na:.38,nl:1, fax:92,fay:-25,fa:0,fl:1};
-export const P=(o:Partial<Pose>):Pose=>({...STANCE,...o});
-// front kick with the ball of the foot, toes up
-const KICK:Keyframe[]=[
-  [.08,P({px:8,py:-228,lean:.14,yaw:.8,nhx:34,nhy:14}),both],
-  [.15,P({px:44,py:-250,lean:-.12,yaw:1,hyaw:1.1,head:.06,nhx:6,nhy:44,fhx:92,fhy:-20,nax:112,nay:-172,na:-.3,fl:.8}),both],
-  [.09,P({px:56,py:-258,lean:-.38,yaw:.95,hyaw:1.35,head:.22,nhx:-66,nhy:92,fhx:78,fhy:-16,nax:290,nay:-362,na:-1.85,fl:.6}),out],
-  [.14,P({px:59,py:-258,lean:-.4,yaw:.95,hyaw:1.35,head:.22,nhx:-68,nhy:94,fhx:78,fhy:-16,nax:293,nay:-364,na:-1.85,fl:.6}),both],
-  [.12,P({px:44,py:-250,lean:-.14,yaw:1,hyaw:1.1,head:.08,nhx:2,nhy:48,fhx:92,fhy:-20,nax:114,nay:-170,na:-.3,fl:.8}),both],
-  [.22,STANCE,both]
-];
-/* Player's crouch, held as long as the key is down */
-const CROUCH=P({px:-34,py:-158,lean:.72,head:-.1,nhx:62,nhy:-26,fhx:98,fhy:-46});
-/* Walking: length of a full step and speeds, units per second */
-const STEP=80,FORWARD=300,BACK=250,AIR=330;
-const TAKE_OFF=.09,LANDING=.51;    // the feet are off the floor between these times of the jump
-
-/* Blocking, held as long as the key is down. The arms go where the blow is coming from. */
-export type Threat='body'|'head'|'above';
-const GUARDS:Record<Threat,Pose>={
-  body:P({px:2,lean:.1,nhx:80,nhy:-4,fhx:98,fhy:-22}),
-  head:P({px:2,lean:.08,nhx:66,nhy:-74,fhx:84,fhy:-96}),
-  above:P({px:-2,py:-214,lean:.04,head:-.14,nhx:58,nhy:-112,fhx:84,fhy:-104})};   // arms crossed above the head
-const MOVES:Record<RaitoMove,Keyframe[]>={
-  leap:[                                            // straight jump: push off, knees up, land softly
-    [TAKE_OFF,P({py:-176,lean:.26,nhx:34,nhy:44,fhx:104,fhy:26}),both],
-    [.21,P({px:0,py:-412,lean:.06,nhx:52,nhy:-6,fhx:122,fhy:-34,nax:-74,nay:-236,na:.7,fax:76,fay:-222,fa:.3}),out],
-    [LANDING-TAKE_OFF-.21,P({px:0,py:-232,lean:.12,nax:-100,nay:-34,na:.3}),inn],
-    [.08,P({py:-184,lean:.26,nhx:44,nhy:24,fhx:116,fhy:0}),out],
-    [.15,STANCE,both]],
-  punch:[
-    [.09,P({px:-20,py:-230,lean:.04,yaw:.5,hyaw:.65,nhx:-6,nhy:22,fhx:116}),both],
-    [.085,P({px:26,py:-226,lean:.24,yaw:1.95,hyaw:1.5,head:-.08,nhx:210,nhy:-16,fhx:46,fhy:-16,nax:-104,nay:-46,na:.62}),out],
-    [.13,P({px:29,py:-225,lean:.25,yaw:2,hyaw:1.52,head:-.08,nhx:212,nhy:-16,fhx:44,fhy:-16,nax:-104,nay:-46,na:.62}),both],
-    [.13,P({px:10,py:-230,lean:.16,yaw:1.3,hyaw:1.1,nhx:96,nhy:-2,fhx:96,fhy:-28,nax:-108,nay:-42,na:.48}),both],
-    [.16,STANCE,both]],
-  kick:KICK,
-  // the same kick with a step forward, for a long-legged opponent
-  stepKick:KICK.map(([d,q,e],i):Keyframe=>i===KICK.length-1?[d,q,e]:[d,{...q,px:q.px+32,nax:q.nax+(i?32:0),fax:q.fax+32},e]),
-  high:[                                            // high punch with a step forward
-    [.09,P({px:0,py:-232,lean:.06,yaw:.5,hyaw:.65,nhx:-6,nhy:22,fhx:116,fax:118,fay:-40}),both],
-    [.085,P({px:72,py:-226,lean:.27,yaw:1.95,hyaw:1.5,head:-.08,nhx:212,nhy:-50,fhx:46,fhy:-16,nax:-62,nay:-46,na:.62,fax:134}),out],
-    [.14,P({px:75,py:-225,lean:.28,yaw:2,hyaw:1.52,head:-.08,nhx:214,nhy:-50,fhx:44,fhy:-16,nax:-62,nay:-46,na:.62,fax:134}),both],
-    [.16,P({px:30,py:-230,lean:.14,yaw:1.3,hyaw:1.1,nhx:96,nhy:-2,fhx:96,fhy:-28,nax:-86,nay:-46,na:.48,fax:112,fay:-36}),both],
-    [.18,STANCE,both]],
-  tough:[                                           // barely notices the hit
-    [.05,P({px:-14,lean:.03,head:-.06}),out],[.2,STANCE,both]],
-  hurtHead:[                                        // the head snaps back, the guard opens
-    [.07,P({px:-36,py:-230,lean:-.2,yaw:.5,hyaw:.7,head:-.4,nhx:12,nhy:34,fhx:112,fhy:16}),out],
-    [.13,P({px:-42,py:-226,lean:-.24,yaw:.46,hyaw:.7,head:-.34,nhx:2,nhy:48,fhx:104,fhy:32}),both],
-    [.17,P({px:-24,py:-226,lean:.06,head:.12,nhx:40,nhy:22,fhx:118,fhy:-6}),both],[.18,STANCE,both]],
-  hurtBody:[                                        // folds over the hit
-    [.07,P({px:-50,py:-224,lean:.42,yaw:.9,head:.28,nhx:74,nhy:58,fhx:96,fhy:62}),out],
-    [.15,P({px:-56,py:-214,lean:.48,yaw:.86,head:.24,nhx:58,nhy:78,fhx:78,fhy:84}),both],
-    [.18,P({px:-28,py:-224,lean:.2,head:.1,nhx:50,nhy:36,fhx:112,fhy:6}),both],[.18,STANCE,both]],
-  fall:[                                            // hit in the air: drops down off balance
-    [.26,P({px:-30,py:-204,lean:-.12,head:-.24,nhx:6,nhy:36,fhx:118,fhy:8,nax:-112,nay:-36}),inn],
-    [.1,P({px:-26,py:-176,lean:.34,head:.14,nhx:50,nhy:40,fhx:108,fhy:24}),out],[.24,STANCE,both]],
-};
-
 /* Position of the headband knot behind the head */
 export const tieAt=(s:Solved)=>{const x=-40,y=-61,c=cos(s.ha),n=sin(s.ha);return pt(s.head.x+x*c-y*n,s.head.y+x*n+y*c)};
+
+/* Which parts are drawn: shadow and headband, far arm, far leg, near leg, body, head, near arm */
+export type Parts=Partial<Record<'sh'|'fa'|'fl'|'nl'|'bo'|'he'|'na',boolean>>;
+const ALL:Parts={sh:true,fa:true,fl:true,nl:true,bo:true,he:true,na:true};
 
 export class Raito extends Fighter<RaitoMove>{
   private belt=[chain(8,12.5,-.2),chain(7,12.5,.3)];
@@ -103,26 +46,54 @@ export class Raito extends Fighter<RaitoMove>{
   private cover=GUARDS.body;
   private jolt=0;                  // push of a blocked blow, 1 → 0
 
+  /* Head and body of the opponent, measured from RaitoZ's place. Strikes are aimed at them. */
+  target:Record<Zone,Pt>|null=null;
+  private aim=pt(0,0);             // how much the current strike differs from its drawn pose
+  private facing=1;
+  private trail:{x:number;y:number;t:number}[]=[];   // path of the foot in a round kick
+
+  get holding(){return isGrip(this.move)}
   get crouching(){return this.low>.6}
   get blocking(){return this.shield>.6}
-  private get hurt(){return this.move==='hurtHead'||this.move==='hurtBody'||this.move==='fall'}
+  private get hurt(){return this.move==='hurtHead'||this.move==='hurtBody'||this.move==='gut'||this.move==='gutFar'||this.move==='fall'}
 
-  /* Does a blow at q touch the head, body or thighs? q is measured from RaitoZ's place. */
-  touches(q:Pt){
-    const s=this.pose,near=(a:Pt,b:Pt,r:number)=>{const x=b.x-a.x,y=b.y-a.y,k=clamp(((q.x-a.x)*x+(q.y-a.y)*y)/(x*x+y*y||1));return Math.hypot(a.x+x*k-q.x,a.y+y*k-q.y)<r};
-    const top=pt(s.head.x+4+sin(s.ha)*60,s.head.y-cos(s.ha)*60);
-    if(this.blocking&&(near(s.fe,s.fw,40)||near(s.ne,s.nw,40)))return true;
-    return near(s.head,top,54)||near(s.pel,s.neck,66)||near(s.pel,s.nk,44)||near(s.pel,s.fk,44);
-  }
-  /* Takes a blow at q: the arms stop it when blocking, otherwise the reaction depends on where it lands */
-  takeHit(q:Pt,light=false){
+  /* Blocking arms stop a blow too */
+  touches(q:Pt){const s=this.pose;return this.blocking&&(near(q,s.fe,s.fw,40)||near(q,s.ne,s.nw,40))||super.touches(q)}
+  /* Does a low sweep at q touch the shins? */
+  touchesLegs(q:Pt){const s=this.pose;return near(q,s.nk,s.na,34)||near(q,s.fk,s.fa,34)}
+  /* Takes a blow at q: the arms stop it when blocking, otherwise the reaction depends on where it lands. does = special reaction to a body or leg hit. */
+  takeHit(q:Pt,light=false,does:RaitoMove='hurtBody'){
     if(this.blocking)this.jolt=light?.4:1;
     else if(this.move==='leap'&&this.mt>TAKE_OFF&&this.mt<LANDING)this.react('fall');
-    else if(!light)this.react(q.y<this.pose.neck.y+24?'hurtHead':'hurtBody');
+    else if(!light)this.react(q.y<this.pose.neck.y+24?'hurtHead':does);
     else if(!this.move)this.react('tough');
   }
 
+  /* Nothing interrupts a hold or waits for its end */
+  act(n:RaitoMove){if(!this.holding)super.act(n)}
+
+  /* Aims a strike when it starts. An opponent out of reach is not followed: the strike misses. */
+  protected begin(){
+    const h=this.move?HITS[this.move]:null;this.aim=pt(0,0);if(!h||!this.target)return;
+    const q=this.target[h.to],[x,y]=AIMED[h.to];if(q.x-x<=REACH_EXTRA)this.aim=pt(q.x-x,q.y-y);
+  }
+  private aimed(p:Pose):Pose{
+    const h=this.move?HITS[this.move]:null,k=h?seg(this.mt,0,h.at)*(1-seg(this.mt,h.at+.14,this.length(this.move!)-.1)):0;if(!h||!k)return p;
+    let x=this.aim.x*k;const y=this.aim.y*k,o={...p};
+    if(this.move==='punch')o.nhy+=y;
+    else if(this.move==='hook')o.ey+=y;
+    else if(this.move==='round'){                                   // the leg stays straight, only its angle changes
+      const l=B.thigh+B.shin,a=.56,b=Math.asin(clamp(sin(a)-y/l,-.9,.9));o.te+=b-a;o.se+=b-a;x+=(cos(a)-cos(b))*l;
+    }else if(this.move!=='side')o.fay+=y;                           // the side kick stays level
+    o.px+=x;o.nax+=x;o.fax+=x;return o;
+  }
+
   protected posture(p:Pose,dt:number):Pose{
+    p=this.aimed(p);
+    if(p.dir!==this.facing){       // turned around: the ribbons turn too
+      this.facing=p.dir;const k=this.pose?.knot;if(k)k.x=-k.x;
+      for(const c of[...this.belt,...this.band])for(const q of c){q.x=-q.x;q.ox=-q.ox}
+    }
     const {go}=this,air=this.move==='leap'&&this.mt>TAKE_OFF&&this.mt<LANDING,walking=!this.move&&!go.down&&!go.guard&&this.low<.3;
     this.low=clamp(this.low+(go.down&&!this.move?dt:-dt)/.11);
     this.shield=clamp(this.shield+(go.guard&&!this.move?dt:-dt)/.09);
@@ -153,16 +124,16 @@ export class Raito extends Fighter<RaitoMove>{
   }
 
   /* Point where the current attack hits */
-  hitPoint(s:Solved){return this.move==='stepKick'?pt(s.na.x+34,s.na.y-6):pt(s.nw.x+40,s.nw.y-4)}
+  hitPoint(s:Solved){const h=this.move?HITS[this.move]:null;if(!h)return pt(s.nw.x+40,s.nw.y-4);const q=s[h.part],[x,y]=h.from;return pt(q.x+x,q.y+y)}
 
   protected cloth(s:Solved,time:number,h:number){
     const tie=tieAt(s),kn=s.knot,carry=this.move==='leap'?.95:.7;   // no tangles in a jump
-    this.belt.forEach((c,i)=>simulate(c,kn.x+(i?5:-5),kn.y+6,time,h,i?70:-110,0,i*2,carry));
+    this.belt.forEach((c,i)=>{simulate(c,kn.x+(i?5:-5),kn.y+6,time,h,i?70:-110,0,i*2,carry);if(this.holding)for(const q of c)if(q.y>-6)q.y=q.oy=-6});   // stays above the floor
     this.band.forEach((c,i)=>simulate(c,tie.x,tie.y+i*4,time,h,-1250+i*250,650,i*1.7,carry));
   }
 
   /* ---------- Body parts ---------- */
-  private torso(s:Solved){
+  private torso(s:Solved,back:boolean){
     const g=this.g;
     const {yaw,hyaw}=s.p,T=B.torso+s.b*2,C=B.chest;
     const wd=(w:number,d:number,y:number)=>Math.hypot(w*cos(y),d*sin(y));
@@ -182,15 +153,19 @@ export class Raito extends Fighter<RaitoMove>{
       const nx=fx*.35,top=-T-15;
       const lap=(a:[number,number],b:[number,number],c:[number,number],d?:number)=>{g.lineCap='round';for(const[col,w]of[[INK,20],['#353746',14]] as const){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(...a);g.quadraticCurveTo(...b,...c);g.stroke()}
         if(d)this.line('#62667c',2,[a[0]+d,a[1]],[b[0]+d,b[1],c[0]+d,c[1]])};
-      lap([nx-21,top],[nx,top-16],[nx+23,top]);
+      if(!back)lap([nx-21,top],[nx,top-16],[nx+23,top]);
       const hx=s.head.x-s.pel.x,hy=s.head.y-s.pel.y,c=cos(s.ln),n=sin(s.ln);      // head in torso coordinates
-      this.limb([[pt(nx,-T-4),18],[pt(hx*c+hy*n-2,hy*c-hx*n-16),20]],SKIN);
+      const nb=back?lerp(nx,hx*c+hy*n,.5):nx;this.limb([[pt(nb,-T-4),18],[pt(hx*c+hy*n-2,hy*c-hx*n-16),back?17:20]],SKIN);
       g.save();const area=new Path2D(t);area.rect(nx-34,-T-40,70,48);g.clip(area);
+      if(back){                    // the collar goes around the nape, seam in the middle
+        this.poly(GI.mid,[nx-40,-T+22],[nx,-T-6,nx+44,-T+22],[nx+30,-88],[nx-28,-88]);lap([nb-25,top+3],[nb,top+30],[nb+24,top+3]);this.line(GI.hi,2,[nb,-T+22],[nb-4,-100,wx*.2,-44]);
+      }else{
       this.poly(SKIN.lo,[nx-17,-T-6],[nx+18,-T-6],[fx+2,-98]);
       this.poly(SKIN.mid,[nx-7,-T-8],[nx+18,-T-8],[fx+3,-106]);
       this.line(SKIN.lo,2.5,[nx+4,-T+8],[fx-2,-118]);
       lap([nx-21,top],[fx-16,-120],[wx+22,-22],4);
       lap([nx+23,top],[fx+10,-112],[wx-20,-22],4);
+      }
       g.restore();
       // red and white belt
       const bt=new Path2D(`M${-wa-4},-36 Q0,-24 ${wa+4},-36 L${wa+5},-13 Q0,0 ${-wa-5},-13 Z`);
@@ -271,20 +246,93 @@ export class Raito extends Fighter<RaitoMove>{
       const n=new Path2D('M-45,-69 Q-36,-73 -34,-63 Q-34,-52 -43,-53 Q-49,-60 -45,-69 Z');this.shape(n,{lo:WHITELO},()=>{},5);
     });
   }
-  protected paint(s:Solved){
+  /* Side profile, when the body turns its back to the viewer */
+  private profile(s:Solved){const g=this.g;
+    this.at(s.head,s.ha,()=>{
+      const F=(c:string,d:string)=>{g.fillStyle=c;g.fill(new Path2D(d))},L=(c:string,w:number,d:string)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.stroke(new Path2D(d))};
+      this.shape(new Path2D('M32,-72 C36,-66 37,-60 36,-54 C36,-50 33,-48 34,-45 C37,-41 43,-36 46,-31 C47,-27 42,-26 37,-26 C37,-24 41,-22 41,-19 C41,-17 38,-16 37,-15 C40,-14 40,-10 37,-8 C36,-6 38,-3 38,1 C38,7 32,10 25,9 C15,8 5,3 -3,-5 C-7,-9 -9,-14 -10,-19 L-27,-27 C-36,-40 -37,-60 -32,-76 C-20,-98 20,-98 32,-72 Z'),SKIN,()=>{
+        F(SKIN.mid,'M-50,-110 L60,-110 L60,20 L-50,20 Z');
+        F(SKIN.lo+'b0','M-34,-26 L-10,-24 C-4,-14 4,-6 14,-2 C22,1 30,2 40,2 L40,16 L-34,16 Z');
+        F('#e7a873','M12,-34 C18,-29 26,-28 31,-32 C28,-37 20,-39 12,-34 Z');F('#efb683','M35,-44 C38,-40 42,-36 44,-32 C41,-32 37,-36 34,-41 Z');
+        // stubble on the jawline, moustache and chin beard
+        F('#5a382b80','M-12,-34 C-4,-27 4,-21 12,-19 C18,-21 24,-25 32,-25 C38,-25 42,-24 46,-22 L44,14 L0,14 L-14,-10 Z');
+        F('#3e2a25c8','M22,-16 C25,-21 31,-24 40,-23 L41,-18 C34,-18.500 28,-17.500 22,-16 Z');F('#3e2a25c8','M26,-6 C30,-8 35,-7 40,-7 L40,10 L27,10 C23,5 23,-1 26,-6 Z');
+        L('#98908f',.9,'M31,-3 L31,4');L('#98908f',.9,'M34.500,-3 L34.500,3');
+      },6);
+      F(SKIN.lo,'M-19,-29 C-17,-32 -14,-31 -11,-28 L-8,-16 L-11,-7 L-16,-10 Z');
+      // eye, its corner, lines, nostril and mouth from the side
+      F('#f6ecdf','M19,-43 C23,-47 29,-47 32,-45 C32,-42 31,-40 29,-39.500 C25,-39 21,-40.500 19,-43 Z');g.fillStyle='#2a160d';g.beginPath();g.ellipse(29,-43,2.4,3.1,0,0,TAU);g.fill();
+      L(INK,2.4,'M17,-43 C22,-48.500 29,-48.500 33,-46');F('#1d181c','M14,-50 C21,-55.500 29,-55.500 36,-52 L35,-48.500 C29,-51 22,-51 15,-47.500 Z');
+      L('#9a5a3c',1.4,'M15,-44 L11,-46');L('#9a5a3c',1.4,'M15,-42 L11,-41');L('#9a5a3c',1.5,'M28,-27 C25,-24 24,-21 24,-18');
+      L('#6b3422',1.9,'M36,-31 C33.500,-30.500 33.500,-27 36.500,-26.300');L('#3b1a14',2.2,'M28,-14 C32,-16 35,-16 38,-15.500');
+      // hair combed back and sideburn
+      this.shape(new Path2D('M35,-68 C39,-80 36,-92 26,-97 C20,-103 8,-105 -2,-102 C-16,-101 -29,-93 -35,-81 C-41,-72 -41,-60 -39,-50 C-40,-41 -37,-32 -33,-24 L-35,-16 L-27,-19 L-25,-12 L-18,-17 L-15,-24 L-8,-28 L-2,-34 L4,-40 L8,-62 Z'),{lo:'#16141c'},()=>{
+        F('#2a2732','M36,-70 C38,-86 28,-95 12,-98 C-8,-100 -24,-92 -31,-76 C-18,-88 0,-90 14,-86 C24,-83 32,-78 36,-70 Z');
+        L('#4a4757',2,'M28,-88 C12,-96 -8,-95 -20,-86');L('#4a4757',1.8,'M30,-81 C16,-88 -2,-88 -16,-80');L('#3a3745',1.8,'M-34,-50 C-34,-42 -31,-34 -26,-27');L('#3a3745',1.8,'M-27,-50 C-27,-43 -24,-35 -19,-27');L('#3a3745',1.8,'M-19,-50 C-18,-43 -16,-37 -12,-31');
+        for(const x of[3,5.500])L('#8f8b93',1.2,`M${x},-54 L${x-1.500},-42`);},5.5);
+      this.shape(new Path2D('M3,-47 C-1,-54 -10,-51 -9.500,-43 C-9,-35 -5,-28 -1,-27 C4,-27 5,-33 5,-37 C7,-41 6,-44 3,-47 Z'),{lo:SKIN.mid},()=>{},4.5);L('#9a5a3c',1.6,'M1,-45 C-5,-48 -7,-42 -4,-37 C-2,-39 0,-37 -2,-31');
+      // headband and the knot behind
+      this.shape(new Path2D('M-38,-68 Q0,-66 38,-73 L39,-60 Q2,-53 -38,-55 Z'),{lo:WHITE},()=>{this.poly(WHITELO,[-40,-60],[2,-58,42,-65],[42,-50],[-40,-50]);g.fillStyle=RED;g.beginPath();g.ellipse(36,-66,3.5,5.5,0,0,TAU);g.fill();},5.5);
+      this.shape(new Path2D('M-45,-69 Q-36,-73 -34,-63 Q-34,-52 -43,-53 Q-49,-60 -45,-69 Z'),{lo:WHITELO},()=>{},5);
+    });
+  }
+  /* Left hook: the forearm turns towards the viewer on the same level as the elbow */
+  private hookFore(s:Solved){const g=this.g;
+    const d=Math.atan2(s.fw.y-s.fe.y,s.fw.x-s.fe.x),cuff=mix(s.fe,s.fw,.6),k=1.3-.3*Math.min(1,Math.hypot(s.fw.x-s.fe.x,s.fw.y-s.fe.y)/80);   // a shorter forearm = the fist is closer
+    this.limb([[s.fe,17],[s.fw,13*k]],SKINFAR);g.save();g.translate(s.fw.x,s.fw.y);g.scale(k,k);this.fist(pt(0,0),d,SKINFAR);g.restore();this.limb([[s.fe,29],[cuff,25*k,1]],GIFAR);this.at(cuff,d,()=>this.line(GIFAR.hi,2,[-7,-20*k],[-2,0,-7,20*k]));
+  }
+  /* Kicking leg from behind: 'edge' = side kick with the heel, 'top' = round kick with the top of the foot. Without h only the shin is drawn. */
+  private backKick(h:Pt|null,k:Pt,a:Pt,kind:'edge'|'top',kz=0,az=0){const g=this.g;const K=1+kz*.0012,A=1+az*.0012;
+    const d=Math.atan2(a.y-k.y,a.x-k.x),hem=mix(k,a,.87);this.limb([[mix(k,a,.6),12*A],[a,12*A]],SKIN);if(kind==='edge'){                                              // heel first, toes away from the viewer
+      this.at(a,d,()=>{const p=new Path2D('M-13,-13 C-2,-15 8,-20 17,-21 Q25,-21 25,-12 L26,14 Q26,23 17,23 C8,22 -2,15 -13,13 Z');
+        this.shape(p,SKIN,()=>{this.poly(SKIN.mid,[-16,-26],[30,-26],[30,8],[6,10,-16,6]);this.poly(SKIN.hi,[-12,-12],[6,-15,18,-20],[18,-12],[4,-10,-12,-7]);this.line(SKIN.lo,2.4,[17,-17],[14,0,17,18]);});
+        this.line(SKIN.lo,2.2,[-6,-6],[2,-4,6,2]);});
+    }else{g.save();g.translate(a.x,a.y);g.scale(A,A);this.kickFoot(pt(0,0),d,SKIN,kind);g.restore();}
+    if(h){this.limb([[h,34],[k,29*K],[hem,29*A,1]],GI);this.folds(k,h,hem,GI);}else this.limb([[k,29*K],[hem,29*A,1]],GI);this.at(hem,d,()=>this.line(GI.hi,2,[-7,-25],[-2,0,-7,25]));
+  }
+  protected paint(s:Solved){this.parts(s,ALL)}
+  private parts(s:Solved,q:Parts){
     const g=this.g;
-    // shadows on the floor
-    g.fillStyle='#2b0f1255';g.beginPath();g.ellipse(s.pel.x,2,170,17,0,0,TAU);g.fill();
-    g.fillStyle='#1d090d99';
-    for(const[a]of[[s.na],[s.fa]]){const k=Math.max(0,1+(a.y+26)/170);if(k>0){g.beginPath();g.ellipse(a.x+16,1,46*k,8*k,0,0,TAU);g.fill();}}
-    this.ribbon(this.band[1],9,13,[WHITELO],['#a08e80']);this.ribbon(this.band[0],10,15,[WHITE],[WHITELO]);
-    this.giArm(s.fs,s.fe,s.fw,GIFAR,SKINFAR,true);
-    this.giLeg(s.fh,s.fk,s.fa,s.p.fa,s.p.fl,GIFAR,SKINFAR);
-    this.giLeg(s.nh,s.nk,s.na,s.p.na,s.p.nl,GI,SKIN);
-    this.giSkirt(s,s.fh,s.fk,GIFAR);this.giSkirt(s,s.nh,s.nk,GI);
-    this.torso(s);
-    this.ribbon(this.belt[1],15,17,[WHITE,RED],[WHITELO,REDLO]);this.ribbon(this.belt[0],15,18,[RED,WHITE],[REDLO,WHITELO]);
-    this.knot(s);this.head(s);
-    this.giArm(s.ns,s.ne,s.nw,GI,SKIN);
+    if(q.sh){                      // shadows on the floor
+      g.fillStyle='#2b0f1255';g.beginPath();g.ellipse(s.pel.x,2,170,17,0,0,TAU);g.fill();
+      g.fillStyle='#1d090d99';
+      for(const[a]of[[s.na],[s.fa]]){const k=Math.max(0,1+(a.y+26)/170);if(k>0){g.beginPath();g.ellipse(a.x+16,1,46*k,8*k,0,0,TAU);g.fill();}}
+      this.ribbon(this.band[1],9,13,[WHITELO],['#a08e80']);this.ribbon(this.band[0],10,15,[WHITE],[WHITELO]);
+    }
+    const back=s.p.bk>.5&&s.p.yaw>1.85,round=s.p.fk>.5;             // back = back to the viewer
+    const ends=()=>{this.ribbon(this.belt[1],15,17,[WHITE,RED],[WHITELO,REDLO]);this.ribbon(this.belt[0],15,18,[RED,WHITE],[REDLO,WHITELO])};
+    if(q.fa)this.giArm(s.fs,s.fe,s.fw,GIFAR,SKINFAR,true);
+    if(back)ends();                // the belt ends stay behind the body
+    if(q.fl)this.giLeg(s.fh,s.fk,s.fa,s.p.fa,s.p.fl,GIFAR,SKINFAR);
+    if(q.nl){if(back&&(s.na.y<-180||round))this.backKick(s.nh,s.nk,s.na,this.move==='side'?'edge':'top',s.kz,s.az);else this.nearLeg(s)}
+    if(back&&q.fl&&q.nl)this.backSkirt(s,GI);
+    else{if(q.fl)this.giSkirt(s,s.fh,s.fk,GIFAR);if(q.nl)this.giSkirt(s,s.nh,s.nk,GI)}
+    if(q.bo){this.torso(s,back);if(!back){ends();this.knot(s)}}
+    if(q.he){if(s.p.bk>.35)this.profile(s);else this.head(s)}
+    if(back&&q.nl&&round&&s.p.sa>.9)this.backKick(null,s.nk,s.na,'top',s.kz,s.az);   // a bent shin is on the viewer's side
+    if(s.p.kw>.5)this.hookFore(s);
+    if(q.na)this.giArm(s.ns,s.ne,s.nw,GI,SKIN);
+  }
+  private nearLeg(s:Solved){this.giLeg(s.nh,s.nk,s.na,s.p.na,s.p.nl,GI,SKIN)}
+
+  /* ---------- Drawing in parts: in a hold the opponent is between them ---------- */
+  drawParts(g:Ctx,q:Parts){this.g=g;this.parts(this.pose,q)}
+  drawNearLeg(g:Ctx){this.g=g;this.nearLeg(this.pose)}
+  /* Near arm around the opponent's neck: the forearm goes behind it, the upper arm in front */
+  drawForearm(g:Ctx){
+    this.g=g;const s=this.pose,cuff=mix(s.ne,s.nw,.56);
+    this.limb([[s.ne,17],[s.nw,12]],SKINFAR);this.fist(s.nw,Math.atan2(s.nw.y-s.ne.y,s.nw.x-s.ne.x),SKINFAR);this.limb([[s.ne,24],[cuff,25,1]],GIFAR);
+  }
+  drawUpperArm(g:Ctx){
+    this.g=g;const s=this.pose;this.limb([[s.ns,30],[s.ne,25]],GI);
+    this.at(mix(s.ns,s.ne,.72),Math.atan2(s.ne.y-s.ns.y,s.ne.x-s.ns.x),()=>{this.line(INK,2.6,[-6,16],[2,6,0,-4]);this.line(GI.hi,2,[8,14],[12,4,9,-4])});
+  }
+  /* Motion trail of the round kick */
+  drawTrail(g:Ctx){
+    if(this.move!=='round'){this.trail=[];return}
+    const t=this.mt,s=this.pose;if(t<.24)this.trail=[];else if(t<.41)this.trail.push({x:s.na.x+10,y:s.na.y-4,t});
+    const q=this.trail.filter(p=>t-p.t<.22),n=q.length;if(n<3)return;
+    for(const[c,w]of[[INK,40],['#fff4dd',30],['#f2b56b',10]] as const){g.strokeStyle=c;g.lineCap='round';
+      for(let i=1;i<n;i++){g.lineWidth=Math.max(.5,w*i/n-(c===INK?0:2));g.beginPath();g.moveTo(q[i-1].x,q[i-1].y);g.lineTo(q[i].x,q[i].y);g.stroke()}}
   }
 }

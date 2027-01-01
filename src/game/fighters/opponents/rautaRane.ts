@@ -1,5 +1,5 @@
 /* Rauta-Rane, the boxer: appearance, poses and moves. Drawn facing right, the scene mirrors him. */
-import {INK,TAU,blend,both,clamp,inn,lerp,mix,out,pt,seg,solve} from '../Fighter';
+import {INK,TAU,blend,both,inn,lerp,mix,out,pt,seg,solve} from '../Fighter';
 import type {Body,Keyframe,Pose,Pt,Solved,Tones} from '../Fighter';
 import {B,P} from '../Raito';
 import {gait} from '../raitoBack';
@@ -20,7 +20,7 @@ const RP=(o:Partial<Pose>):Pose=>({...STANCE,...o});
 /* Hooks and uppercuts step close: wind-up, the glove swings in an arc, hit, follow-through and back to guard.
    Lead = front (far) hand, rear = back (near) hand. */
 type Curved='hookLead'|'hookRear'|'upperLead'|'upperRear';
-type RaneMove='combo'|'hit'|Curved;
+type RaneMove='combo'|Curved;
 const WIND=.15,SWING=.05,LAND=.06,HIT=WIND+SWING+LAND;
 const curved=(wind:Pose,mid:Pose,hit:Pose,end:Partial<Pose>):Keyframe[]=>[[WIND,wind,both],[SWING,mid,t=>t],[LAND,hit,out],[.12,{...hit,...end},both],[.17,RP({px:22,lean:.18,fax:116,fay:-36}),both],[.2,STANCE,both]];
 const MOVES:Record<RaneMove,Keyframe[]>={
@@ -51,21 +51,13 @@ const MOVES:Record<RaneMove,Keyframe[]>={
   upperRear:curved(
     RP({px:4,py:-196,lean:.27,yaw:.5,hyaw:.65,nhx:-6,nhy:84,fhx:98,fhy:-32,fax:112,fay:-42}),
     RP({px:40,py:-200,lean:.27,yaw:1.2,hyaw:1.05,nhx:84,nhy:74,fhx:70,fhy:-34,nax:-90,nay:-42,na:.5,fax:130,fay:-30}),
-    RP({px:66,py:-232,lean:.18,yaw:1.85,hyaw:1.45,head:-.02,nhx:142,nhy:-30,fhx:50,fhy:-30,nax:-70,nay:-48,na:.66,fax:134}),{py:-238,lean:.15,nhx:134,nhy:-62}),
-  /* taking a hit: head and upper body go back, hands open, then back to guard */
-  hit:[
-    [.165,RP({px:10,lean:.2,fhx:112,fhy:14,nhx:62,nhy:16}),both],
-    [.07,RP({px:-30,py:-228,lean:-.2,yaw:.5,hyaw:.7,head:-.42,nhx:4,nhy:34,fhx:104,fhy:22}),out],
-    [.16,RP({px:-38,py:-224,lean:-.25,yaw:.45,hyaw:.7,head:-.34,nhx:-6,nhy:52,fhx:96,fhy:40}),both],
-    [.24,RP({px:-26,py:-222,lean:.06,yaw:.7,head:.22,nhx:40,nhy:22,fhx:104,fhy:0}),both],
-    [.26,STANCE,both]]};
+    RP({px:66,py:-232,lean:.18,yaw:1.85,hyaw:1.45,head:-.02,nhx:142,nhy:-30,fhx:50,fhy:-30,nax:-70,nay:-48,na:.66,fax:134}),{py:-238,lean:.15,nhx:134,nhy:-62})};
 
 /* When, how far and how high each move hits */
 const EXCHANGES:Record<RaneMove,Exchange>={
   combo:{strikes:[{at:.16,size:46},{at:.4,size:58}],reach:301,high:true},
   hookLead:{strikes:[{at:HIT,size:54}],reach:279,high:true},hookRear:{strikes:[{at:HIT,size:60}],reach:283,high:true},
-  upperLead:{strikes:[{at:HIT,size:54}],reach:242,high:true},upperRear:{strikes:[{at:HIT,size:60}],reach:252,high:true},
-  hit:{strikes:[{at:.16,size:58}],raito:'high'}};
+  upperLead:{strikes:[{at:HIT,size:54}],reach:242,high:true},upperRear:{strikes:[{at:HIT,size:60}],reach:252,high:true}};
 
 /* ---------- Introduction ---------- */
 /* Steps into the light, the feet do not slide */
@@ -104,7 +96,6 @@ export class RautaRane extends Rival{
   /* Centre of the punching glove */
   private gloveAt(s:Solved){const[e,w]=this.lead?[s.fe,s.fw]:[s.ne,s.nw],d=Math.atan2(w.y-e.y,w.x-e.x);return pt(w.x+cos(d)*18,w.y+sin(d)*18)}
 
-  get inFront(){return this.move!==null&&this.move!=='hit'}
   hitPoint(s:Solved){const q=this.gloveAt(s);return this.move?.startsWith('upper')?pt(q.x+12,q.y-22):pt(q.x+22,q.y)}
 
   /* Walks in, then clashes his gloves together twice */
@@ -116,8 +107,6 @@ export class RautaRane extends Rival{
   impactPoint(s:Solved){return pt(s.chest.x+114,s.chest.y+24)}
 
   protected cloth(){}              // no loose cloth
-
-  private inPain(){return this.move==='hit'&&this.mt>.15&&this.mt<.5}
 
   /* ---------- Body parts ---------- */
   /* -y = thumb side */
@@ -250,11 +239,16 @@ export class RautaRane extends Rival{
       F('#c9796a','M-9,-49 C-15,-52 -18,-46 -16,-41 C-12,-43 -13,-37 -10,-35 C-7,-38 -7,-45 -9,-49 Z');L(BR,1.5,'M-9,-46 C-13,-47 -14,-42 -12,-39 C-9,-40 -9,-35 -11,-32');
     });
   }
+  protected farArm(s:Solved){this.arm(s.fs,s.fe,s.fw,RSKF,GLVF,true)}
+  protected forearm(s:Solved){
+    const d=Math.atan2(s.nw.y-s.ne.y,s.nw.x-s.ne.x),wr=pt(s.nw.x-cos(d)*10,s.nw.y-sin(d)*10);
+    this.limb([[s.ne,21],[mix(s.ne,s.nw,.3),23],[wr,15]],RSK);this.glove(wr,d,GLV,false);
+  }
   protected paint(s:Solved){
-    const g=this.g,pain=this.inPain();
+    const g=this.g,pain=this.pain;
     g.fillStyle='#2b0f1255';g.beginPath();g.ellipse(s.pel.x,2,172,17,0,0,TAU);g.fill();
     g.fillStyle='#1d090d99';for(const a of[s.na,s.fa]){const k=Math.max(0,1+(a.y+26)/170);g.beginPath();g.ellipse(a.x+16,1,48*k,8*k,0,0,TAU);g.fill();}
-    this.arm(s.fs,s.fe,s.fw,RSKF,GLVF,true);
+    this.farArm(s);
     this.leg(s.fh,s.fk,s.fa,s.p.fa,s.p.fl,RSKF,BOOTF);this.leg(s.nh,s.nk,s.na,s.p.na,s.p.nl,RSK,BOOT);
     this.shorts(s,s.fh,s.fk,SHOF);this.shorts(s,s.nh,s.nk,SHO);
     this.torso(s);this.head(s,pain);this.arm(s.ns,s.ne,s.nw,RSK,GLV,false);

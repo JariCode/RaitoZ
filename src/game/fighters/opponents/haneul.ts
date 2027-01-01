@@ -41,7 +41,7 @@ const AXEUP=HP({px:58,py:-300,lean:-.22,yaw:.85,hyaw:1.2,head:.14,nhx:6,nhy:70,f
 const AXEHIT:Pose={...AXEUP,px:82,py:-298,lean:-.08,fax:292,fay:-474,fa:-2.05};
 const FRONTC=HP({px:0,py:-292,lean:-.14,yaw:.85,hyaw:.8,head:.12,nhx:16,nhy:46,fhx:86,fhy:14,fax:112,fay:-240,fa:-.35,fl:.9,nax:-36,nay:-34,na:.26,nl:.9});
 const kickMove=(up:Pose,hit:Pose):Keyframe[]=>[[.17,up,both],[.085,hit,out],[.1,{...hit,lean:hit.lean-.02},both],[.15,up,both],[.22,STANCE,both]];
-type HaneulMove='back'|'front'|'side'|'round'|'axe'|'jump'|'jab'|'hit';
+type HaneulMove='back'|'front'|'side'|'round'|'axe'|'jump'|'jab';
 const MOVES:Record<HaneulMove,Keyframe[]>={
   back:[[.13,BACKT,both],[.12,BACKC,both],[.08,BACKK,out],[.18,{...BACKK,lean:-1.01},both],[.14,BACKC,both],[.14,BACKT,both],[.2,STANCE,both]],
   front:kickMove(FRONTC,HP({px:-34,py:-292,lean:-.3,yaw:.8,hyaw:.7,head:.2,nhx:6,nhy:58,fhx:60,fhy:70,fax:247,fay:-346,fa:-1.72,fl:.75,nax:-46,nay:-34,na:.26,nl:.9})),
@@ -56,19 +56,12 @@ const MOVES:Record<HaneulMove,Keyframe[]>={
     [.085,HP({px:66,py:-346,lean:-.42,yaw:.8,hyaw:1.25,head:.26,nhx:-50,nhy:88,fhx:70,fhy:36,nax:318,nay:-470,na:-1.9,nl:.75,fax:84,fay:-172,fa:.55}),out],[.12,HP({px:76,py:-338,lean:-.42,yaw:.8,hyaw:1.25,head:.26,nhx:-50,nhy:88,fhx:70,fhy:36,nax:330,nay:-458,na:-1.9,nl:.75,fax:88,fay:-166,fa:.55}),both],
     [.15,HP({px:50,py:-262,lean:.16,nax:-20,fax:118}),inn],[.3,STANCE,both]],
   /* weak punch: a light straight with the front hand, no power from the body */
-  jab:[[.12,HP({px:10,lean:.06,fax:96,fay:-40}),both],[.11,HP({px:62,py:-270,lean:.12,yaw:.62,fhx:170,fhy:-10,nhx:40,nhy:20,nax:-30,fax:132}),out],[.06,HP({px:62,py:-270,lean:.12,yaw:.62,fhx:170,fhy:-8,nhx:40,nhy:20,nax:-30,fax:132}),both],[.24,STANCE,both]],
-  /* hit to the body: folds forward and slides back */
-  hit:[[.29,HP({px:2,lean:.06}),both],
-    [.08,HP({px:-46,py:-268,lean:.4,yaw:.9,head:.3,nhx:92,nhy:52,fhx:112,fhy:62,nax:-98,fax:44}),out],
-    [.2,HP({px:-78,py:-256,lean:.46,yaw:.85,head:.26,nhx:70,nhy:76,fhx:88,fhy:84,nax:-138,na:.5,fax:10}),both],
-    [.26,HP({px:-44,py:-264,lean:.16,head:.1,nhx:50,nhy:40,fhx:98,fhy:44,nax:-104,fax:40}),both],
-    [.26,STANCE,both]]};
+  jab:[[.12,HP({px:10,lean:.06,fax:96,fay:-40}),both],[.11,HP({px:62,py:-270,lean:.12,yaw:.62,fhx:170,fhy:-10,nhx:40,nhy:20,nax:-30,fax:132}),out],[.06,HP({px:62,py:-270,lean:.12,yaw:.62,fhx:170,fhy:-8,nhx:40,nhy:20,nax:-30,fax:132}),both],[.24,STANCE,both]]};
 /* When, how far and how high each move hits */
 const EXCHANGES:Record<HaneulMove,Exchange>={
   front:{strikes:[{at:.26,size:50}],reach:279},side:{strikes:[{at:.32,size:62}],reach:370},back:{strikes:[{at:.32,size:64}],reach:353},
   round:{strikes:[{at:.28,size:52}],reach:320,high:true},jump:{strikes:[{at:.37,size:58}],reach:343,high:true},
-  axe:{strikes:[{at:.5,until:.76,size:60}],reach:296,above:true},jab:{strikes:[{at:.23,size:20}],reach:285,high:true,light:true},
-  hit:{strikes:[{at:.3,size:58}],raito:'stepKick'}};
+  axe:{strikes:[{at:.5,until:.76,size:60}],reach:296,above:true},jab:{strikes:[{at:.23,size:20}],reach:285,high:true,light:true}};
 /* Hit point from the ankle: forward and down */
 const HIT_AT:Record<string,[number,number]>={axe:[4,22],round:[40,-14]};
 
@@ -88,13 +81,12 @@ const WALK=1.45;                   // walking time in seconds
 const SHOW:[number,number,Pose,(t:number)=>number][]=[[WALK-.02,WALK+.2,READY,both],[1.78,1.98,UPC,both],[1.98,2.08,UPK,out],[2.58,2.78,UPC,both],[2.78,3.02,READY,both]];
 
 export class Haneul extends Rival{
-  readonly gap=400;
   readonly exchanges:Record<string,Exchange>=EXCHANGES;
   readonly versusPose=VSP;
   readonly colors=['#a9d8ee','#3f86b8','#173f69','#0f2d4f80'] as const;
   private swing=0;                 // last time the kicking foot was low
 
-  constructor(){super(HB,STANCE,MOVES)}
+  constructor(){super(HB,STANCE,MOVES,400)}
 
   /* Bounces lightly at rest */
   solveAt(p:Pose,time:number,idle=1):Solved{
@@ -116,7 +108,6 @@ export class Haneul extends Rival{
     return{pose:SHOW.reduce((p,[a,b,to,ease])=>blend(p,to,seg(t,a,b,ease)),walkPose(u)),x:(1.5-u)*206.7+14};
   }
 
-  get inFront(){return this.move!==null&&this.move!=='hit'}
   hitPoint(s:Solved){
     if(this.move==='jab')return pt(s.fw.x+36,s.fw.y);
     const f=this.kickingFoot(s),[x,y]=HIT_AT[this.move??'']??[32,-6];return pt(f.x+x,f.y+y);
@@ -204,7 +195,7 @@ export class Haneul extends Rival{
     });
   }
   private head(s:Solved){
-    const g=this.g,pain=this.move==='hit'&&this.mt>.3&&this.mt<.72;
+    const g=this.g,pain=this.pain;
     if(s.p.yaw>1.3&&(this.move==='side'||this.move==='round')){this.profile(s);return}        // the head turns before the body
     this.at(s.head,s.ha,()=>{
       const F=(c:string,d:string)=>{g.fillStyle=c;g.fill(new Path2D(d))},L=(c:string,w:number,d:string)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.stroke(new Path2D(d))};
@@ -247,21 +238,6 @@ export class Haneul extends Rival{
       L(BR,1.6,'M-8,-47 C-14,-50 -16,-44 -13,-38 C-11,-40 -9,-38 -11,-32');
     },this.turned(s)?-1:1);
   }
-  /* Foot of the kicking leg: 'edge' = sole towards the target, heel towards the viewer; 'top' = pointed, sole towards the viewer */
-  private kickFoot(a:Pt,d:number,c:Tones,kind:'edge'|'top'){
-    const g=this.g;
-    if(kind==='edge'){this.at(a,d+1.42,()=>{
-        this.shape(new Path2D('M-13,-14 C-15,0 -22,8 -19,18 Q-16,25 -6,24 L40,25 Q55,25 53,15 Q50,7 34,3 Q18,-3 13,-14 Z'),c,()=>{this.poly(c.mid,[-10,-16],[-22,12],[52,14],[52,-16]);this.poly(c.hi,[4,-14],[14,2,40,9],[34,2],[14,-4,12,-14]);});
-        this.line(c.lo,2.4,[-9,-4],[-4,4,-8,12]);for(const x of[38,44,49])this.line(INK,1.8,[x,10+(x-38)*.35],[x-2,16]);
-      },.8,-1);return;}
-    this.at(a,d,()=>{
-      {
-        this.shape(new Path2D('M-14,-12 C0,-15 18,-19 40,-18 C52,-19 62,-15 65,-8 C67,0 62,8 52,11 C40,14 28,10 18,13 C10,20 -4,22 -11,16 C-16,10 -15,0 -14,-12 Z'),c,()=>{this.poly(c.mid,[-18,-24],[70,-24],[70,4],[30,4,10,12],[-18,8]);this.poly(c.hi,[-14,-11],[18,-17,44,-16],[40,-11],[18,-11,-14,-5]);
-          g.fillStyle=c.hi;g.beginPath();g.ellipse(44,1,11,7,-.1,0,TAU);g.ellipse(-2,11,8,6,0,0,TAU);g.fill();});
-        for(const[x,y]of[[56,-12],[59,-6],[59,0],[55,5]])this.line(INK,1.8,[x-4,y],[x+4,y-1]);
-      }
-    });
-  }
   private kickLeg(h:Pt,k:Pt,a:Pt,c:Tones,sk:Tones,kind:'edge'|'top'){
     const d=Math.atan2(a.y-k.y,a.x-k.x),hem=mix(k,a,.87);
     this.limb([[mix(k,a,.6),12],[a,12]],sk);this.kickFoot(a,d,sk,kind);
@@ -298,6 +274,7 @@ export class Haneul extends Rival{
   }
   /* Motion trail of a kick: an arc around the hip */
   drawTrail(g:Ctx,s:Solved){
+    if(this.move!==null&&!this.inFront){this.swing=s.time;return}   // hit or held: no trail
     this.axeTrail(g,s);
     const F=this.kickingFoot(s);if(F.y>(this.move==='side'?-335:-330)){this.swing=s.time;return}
     const k=(s.time-this.swing)/.2;if(k>1)return;
@@ -306,6 +283,10 @@ export class Haneul extends Rival{
     else if(this.move==='side'||this.move==='back'||this.move==='axe')return;
     else{q.arc(c.x,c.y,R,a,e);q.arc(c.x-16,c.y+14,R-30,e,a+.02,true);}q.closePath();
     g.globalAlpha=.8*(1-k);g.fillStyle='#fff4dd';g.fill(q);g.globalAlpha=1;
+  }
+  protected farArm(s:Solved){this.giArm(s.fs,s.fe,s.fw,HGIF,HSKF,true)}
+  protected forearm(s:Solved){
+    this.limb([[s.ne,17],[s.nw,12]],HSK);this.fist(s.nw,Math.atan2(s.nw.y-s.ne.y,s.nw.x-s.ne.x),HSK);this.limb([[s.ne,24],[mix(s.ne,s.nw,.7),22,1]],HGI);
   }
   protected paint(s:Solved){
     const g=this.g;
@@ -317,7 +298,7 @@ export class Haneul extends Rival{
       this.torso(s);this.knot(s);this.head(s);this.giArm(s.fs,s.fe,s.fw,HGIF,HSKF,true);return;
     }
     const back=s.p.yaw>1.85;
-    this.giArm(s.fs,s.fe,s.fw,HGIF,HSKF,true);
+    this.farArm(s);
     this.giLeg(s.fh,s.fk,s.fa,s.p.fa,s.p.fl,HGIF,HSKF);back?this.kickLeg(s.nh,s.nk,s.na,HGI,HSK,this.move==='side'?'edge':'top'):this.giLeg(s.nh,s.nk,s.na,s.p.na,s.p.nl,HGI,HSK);
     if(back)this.tail(s);else{this.giSkirt(s,s.fh,s.fk,HGIF);this.giSkirt(s,s.nh,s.nk,HGI);}
     this.torso(s);if(!back)this.knot(s);this.head(s);this.giArm(s.ns,s.ne,s.nw,HGI,HSK);

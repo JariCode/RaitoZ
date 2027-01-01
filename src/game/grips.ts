@@ -1,0 +1,81 @@
+/* RaitoZ's holds: ties the hands to the opponent and draws the two fighters overlapping. */
+import {TAU,clamp,lerp,mix,out,pt,seg,turn} from './fighters/Fighter';
+import type {Ctx,Fighter,Pose,Pt} from './fighters/Fighter';
+import {B} from './fighters/Raito';
+import type {Parts,Raito} from './fighters/Raito';
+import type {Rival} from './fighters/Rival';
+import type {Grip,RaitoMove} from './fighters/raitoMoves';
+
+/* When the opponent hits the floor, in seconds */
+export const LANDS:Partial<Record<Grip,number>>={throw:.94,lock:.94,wrestle:.67};
+const LIFTED=.69;                  // the thrown opponent is upside down from this moment on
+/* Punches from the top: time and the fist that hits */
+export const BLOWS:readonly {at:number;part:'nw'|'fw'}[]=[{at:1.41,part:'nw'},{at:1.81,part:'fw'}];
+
+/* Moves the near (n) or far (f) hand to q with weight k. q is in the fighter's own coordinates. */
+function reach(who:Fighter<RaitoMove>|Rival,p:Pose,hand:'n'|'f',q:Pt,k:number):Pose{
+  const{chest,pel}=who.pose,u=p.rot?turn(pel,q,-p.rot):q,v=p.rot?turn(pel,chest,-p.rot):chest,x=u.x-v.x,y=u.y-v.y;
+  return hand==='n'?{...p,nhx:lerp(p.nhx,x,k),nhy:lerp(p.nhy,y,k)}:{...p,fhx:lerp(p.fhx,x,k),fhy:lerp(p.fhy,y,k)};
+}
+
+/* Ties the hands together after both fighters have been updated. The weights come from RaitoZ's pose. */
+export function connect(raito:Raito,rival:Rival,time:number){
+  let p=raito.posed;const d=p.dir,t=raito.elapsed,lock=raito.doing==='lock';
+  // from the stage to RaitoZ's coordinates and back, and between the stage and the opponent
+  const toRaito=(q:Pt)=>pt((q.x-raito.x)*d,q.y),fromRaito=(q:Pt)=>pt(q.x*d+raito.x,q.y),flip=(q:Pt)=>pt(rival.gap/2-q.x,q.y);
+  if(p.gk){                        // hands behind the thighs
+    const o=rival.pose,n=flip(mix(o.nh,o.nk,.5)),f=flip(mix(o.fh,o.fk,.55));
+    p=reach(raito,p,'n',toRaito(pt(n.x+30,n.y+8)),p.gk);p=reach(raito,p,'f',toRaito(pt(f.x+36,f.y)),p.gk);raito.repose(p,time);
+  }
+  if(p.pk){                        // hands press the chest or punch the face
+    const c=flip(rival.pose.chest),h=flip(rival.pose.head),face=toRaito(pt(h.x-34,h.y-44));
+    p=reach(raito,p,'n',toRaito(pt(c.x-44,c.y-44)),p.pk*(1-p.un));p=reach(raito,p,'f',toRaito(pt(c.x-6,c.y-52)),p.pk*(1-p.uf));
+    p=reach(raito,p,'n',face,p.hn);p=reach(raito,p,'f',face,p.hf);raito.repose(p,time);
+  }
+  if(p.lk){                        // the wrist is between RaitoZ's hands: far fist behind it, near fist in front
+    const w=fromRaito(raito.pose.fw),s=rival.pose.fs,q=flip(pt(w.x-8,w.y)),x=q.x-s.x,y=q.y-s.y,l=Math.hypot(x,y)||1;
+    // in the arm lock the arm is pulled straight, whatever its length
+    const pull=lock?lerp(1,rival.reach/l,seg(t,1.04,1.24)):1;rival.repose(reach(rival,rival.posed,'f',pt(s.x+x*pull,s.y+y*pull),p.lk),time);
+  }
+  if(p.ck){                        // elbow under the chin, forearm behind the neck
+    const o=rival.pose,s=raito.pose,n=flip(o.neck),h=flip(o.head),k=p.ck,e=toRaito(pt(n.x-26,n.y+16)),a=Math.atan2(e.y-s.ns.y,e.x-s.ns.x);
+    s.ne=mix(s.ne,pt(s.ns.x+Math.cos(a)*B.upper,s.ns.y+Math.sin(a)*B.upper),k);s.nw=mix(s.nw,toRaito(pt(n.x+40,n.y-22)),k);
+    const q=raito.solveAt(reach(raito,p,'f',toRaito(pt(h.x+34,h.y-44)),k),time,0);s.fe=q.fe;s.fw=q.fw;
+    // the opponent holds the choking arm and taps it to give up
+    const g=clamp((rival.elapsed-.7)/.3)*k,to=fromRaito(mix(s.ns,s.ne,.86)),tp=rival.posed.tp;
+    if(g>0)rival.repose(reach(rival,rival.posed,'n',flip(pt(to.x-10-tp*58,to.y-14+tp*6)),g),time);
+  }
+}
+
+/* Draws both fighters. asRaito and asRival set the coordinates of each one. */
+export function drawHold(g:Ctx,raito:Raito,rival:Rival,asRaito:()=>void,asRival:()=>void){
+  const m=raito.doing,t=raito.elapsed,R=(draw:()=>void)=>{asRaito();draw()},O=()=>{asRival();rival.draw(g)};
+  const part=(q:Parts)=>R(()=>raito.drawParts(g,q));
+  if(m==='wrestle'&&t>.2){
+    // astride from the start: the opponent stays between RaitoZ's far and near leg, the far arm reaches round the legs
+    const lifts=t<LANDS.wrestle!;
+    part({sh:true,fl:true,fa:lifts});O();part({fa:!lifts,nl:true,bo:true,he:true,na:true});
+  }else if(m==='choke'){
+    if(t<.53){R(()=>raito.draw(g));O();return}
+    part({sh:true,fl:true,bo:true,he:true,fa:true,nl:t<.9});R(()=>raito.drawForearm(g));O();R(()=>raito.drawUpperArm(g));
+    if(t>.72){asRival();rival.drawForearm(g)}
+    if(t>=.9)R(()=>raito.drawNearLeg(g));
+  }else if((m==='throw'||m==='lock')&&raito.posed.lk>.5){
+    const s=raito.pose,rest:Parts={nl:true,bo:true,he:true};
+    if(t<LIFTED){                  // the arm comes over the shoulder, below the head
+      O();part({sh:true,fa:true,fl:true,nl:true,bo:true});asRival();rival.drawHeldArm(g);part({he:true});
+    }else if(t>1.1){               // kneeling: the held hand in front of RaitoZ's body, the cut is under the near fist
+      part({sh:true,fa:true,fl:true});O();part(rest);
+      const d=Math.atan2(s.nw.y-s.ne.y,s.nw.x-s.ne.x);asRival();rival.drawHeldArm(g,pt(rival.gap/2-raito.x-(s.nw.x+Math.cos(d)*14)*raito.posed.dir,s.nw.y+Math.sin(d)*14));
+    }else{part({sh:true,fa:true});O();part({fl:true,...rest})}
+    part({na:true});
+  }
+  else{O();R(()=>raito.draw(g))}
+}
+
+/* Dust when the back hits the mat. t = time since the landing. */
+export function dust(g:Ctx,x:number,t:number){
+  if(t<0||t>.5)return;const k=out(t/.5);g.globalAlpha=.75*(1-t/.5);
+  for(const s of[-1,1])for(let i=0;i<4;i++){g.fillStyle=i%2?'#ffe9c8':'#f3c79a';g.beginPath();g.ellipse(x+s*(70+k*(60+i*34)),-6-k*(8+i*9),(16+i*3)*(.5+k*.7),(10+i*2)*(.5+k*.7),0,0,TAU);g.fill();}
+  g.globalAlpha=1;
+}

@@ -45,6 +45,7 @@ export function GamePage({ opponent: first }: { opponent: number }) {
             }}
             onIntro={() => setIntroduced(false)}
             onMove={(move) => gameRef.current?.events.emit(RIVAL_ACTION, move)}
+            onAction={act}
           />
         </Suspense>
       )}

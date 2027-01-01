@@ -1,7 +1,20 @@
 import { OPPONENTS } from '../../game/fighters/opponents';
+import type { RaitoMove } from '../../game/fighters/Raito';
 import './TestControls.css';
 
-/* Test buttons for the opponents' moves, only in development mode */
+/* Test buttons for the moves, only in development mode */
+const RAITO_MOVES: [move: RaitoMove, label: string][] = [
+  ['punch', 'suora'],
+  ['hook', 'koukku'],
+  ['kick', 'etupotku'],
+  ['side', 'sivupotku'],
+  ['round', 'kiertopotku'],
+  ['jump', 'hyppypotku'],
+  ['throw', 'heitto'],
+  ['lock', 'käsilukko'],
+  ['wrestle', 'paini'],
+  ['choke', 'kuristus'],
+];
 const MOVES: Record<string, [move: string, label: string][]> = {
   'Rauta-Rane': [
     ['combo', 'Suorat'],
@@ -9,7 +22,6 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['hookRear', 'Sivukoukku, takakäsi'],
     ['upperLead', 'Alakoukku, etukäsi'],
     ['upperRear', 'Alakoukku, takakäsi'],
-    ['hit', 'RaitoZ lyö'],
   ],
   Haneul: [
     ['front', 'Etupotku'],
@@ -19,7 +31,6 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['axe', 'Kirvespotku'],
     ['jump', 'Hyppypotku'],
     ['jab', 'Heikko lyönti'],
-    ['hit', 'RaitoZ potkaisee'],
   ],
 };
 
@@ -28,9 +39,10 @@ interface Props {
   onOpponent: (opponent: number) => void;
   onIntro: () => void;
   onMove: (move: string) => void;
+  onAction: (move: RaitoMove) => void;
 }
 
-export function TestControls({ opponent, onOpponent, onIntro, onMove }: Props) {
+export function TestControls({ opponent, onOpponent, onIntro, onMove, onAction }: Props) {
   return (
     <nav className="test-controls" aria-label="Testinapit">
       {OPPONENTS.map(
@@ -48,6 +60,12 @@ export function TestControls({ opponent, onOpponent, onIntro, onMove }: Props) {
       {MOVES[OPPONENTS[opponent]?.name]?.map(([move, label]) => (
         <button key={move} type="button" onClick={() => onMove(move)}>
           {label}
+        </button>
+      ))}
+      <i />
+      {RAITO_MOVES.map(([move, label]) => (
+        <button key={move} type="button" onClick={() => onAction(move)}>
+          RaitoZ: {label}
         </button>
       ))}
     </nav>
