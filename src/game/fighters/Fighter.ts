@@ -94,6 +94,11 @@ export interface Pose {
   gt: number;
   gf: number;
   pf: number;
+  /* Long: near and far hand open, tiger claws, and palm with the fingers up */
+  on: number;
+  of: number;
+  cl: number;
+  pm: number;
 }
 
 /* Values of the special fields when nothing special happens */
@@ -135,6 +140,10 @@ export const PLAIN = {
   gt: 0,
   gf: 0,
   pf: 0,
+  on: 0,
+  of: 0,
+  cl: 0,
+  pm: 0,
 };
 
 /* [duration in seconds, pose, easing] */

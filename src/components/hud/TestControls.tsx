@@ -44,6 +44,14 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['uke', 'RaitoZ lyö'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Long: [
+    ['chain', 'Lyöntisarja'],
+    ['claw', 'Tiikerin kynnet'],
+    ['crane', 'Kurjen potku'],
+    ['sweep', 'Matala pyyhkäisy'],
+    ['palm', 'Kaksoiskämmen'],
+    ['hit', 'RaitoZ potkaisee'],
+  ],
   Karhu: [
     ['reverseLift', 'Nosto matosta ja heitto'],
     ['slam', 'Nosto ja paiskaus'],

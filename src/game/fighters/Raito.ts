@@ -163,6 +163,8 @@ export class Raito extends Fighter<RaitoMove> {
       this.move === 'pushed' ||
       this.move === 'buckle' ||
       this.move === 'swept' ||
+      this.move === 'rapid' ||
+      this.move === 'clawed' ||
       this.move === 'fall'
     );
   }
@@ -186,7 +188,9 @@ export class Raito extends Fighter<RaitoMove> {
   takeHit(q: Pt, light = false, does: RaitoMove = 'hurtBody', blocked = this.blocking) {
     if (blocked) this.jolt = light ? 0.4 : 1;
     else if (this.airborne) this.react('fall');
-    else if (!light) this.react(q.y < this.pose.neck.y + 24 ? 'hurtHead' : does);
+    else if (does === 'rapid' || does === 'clawed') {
+      if (this.move !== does && this.move !== 'fall') this.react(does); // one reaction covers the whole series
+    } else if (!light) this.react(q.y < this.pose.neck.y + 24 ? 'hurtHead' : does);
     else if (!this.move) this.react('tough');
   }
 

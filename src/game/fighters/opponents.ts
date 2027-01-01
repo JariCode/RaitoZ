@@ -7,6 +7,7 @@ import { Cobra } from './opponents/cobra';
 import { Haneul } from './opponents/haneul';
 import { Karhu } from './opponents/karhu';
 import { Kuroda } from './opponents/kuroda';
+import { Long } from './opponents/long';
 import { RautaRane } from './opponents/rautaRane';
 import { Singha } from './opponents/singha';
 import type { Rival } from './Rival';
@@ -92,7 +93,10 @@ export const OPPONENTS: Opponent[] = [
     x: 20,
   },
   {
-    name: 'Kung fu',
+    name: 'Long',
+    style: 'Kung fu',
+    create: () => new Long(),
+    split: 4.4,
     gi: 1,
     open: 1,
     braid: 1,

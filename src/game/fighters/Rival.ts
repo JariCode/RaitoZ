@@ -14,7 +14,7 @@ export interface Strike {
 
 /* reach = how far the blow lands from the attacker. high = at head height, passes over a crouching fighter.
    above = comes down from above. light = barely hurts. low = sweeps the legs, a jump avoids it.
-   does = RaitoZ's reaction to a body or leg hit, when it is not the usual one.
+   does = RaitoZ's reaction to a body or leg hit, when it is not the usual one. rapid and clawed cover a whole series of hits to the head.
    raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit.
    weak = RaitoZ blocks it by himself when he stands still. The value tells how high his arms meet it.
    check = a kick at the legs, RaitoZ blocks it with a raised shin. A sweep (low) cannot be blocked, only avoided by moving back or jumping.
@@ -29,7 +29,7 @@ export interface Exchange {
   low?: boolean;
   weak?: 'low' | 'body';
   check?: boolean;
-  does?: 'gut' | 'gutFar' | 'pushed' | 'buckle' | 'swept' | 'fall';
+  does?: 'gut' | 'gutFar' | 'pushed' | 'buckle' | 'swept' | 'rapid' | 'clawed' | 'fall';
   raito?: RaitoMove;
   hold?: 'front' | 'between';
   letsGo?: boolean;

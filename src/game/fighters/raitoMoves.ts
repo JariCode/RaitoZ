@@ -30,6 +30,8 @@ export type RaitoMove =
   | RaitoHeld
   | 'buckle'
   | 'swept'
+  | 'rapid'
+  | 'clawed'
   | 'fall';
 export const B: Body = {
   torso: 165,
@@ -1090,6 +1092,10 @@ const LIE = (q: Partial<Pose> = {}) =>
     ...q,
   });
 
+/* Head and chest shaken by quick hits. x = place of the hip, head and lean = how they tilt. */
+const JOLT = (x: number, head: number, lean: number) =>
+  P({ px: x, py: -228, lean, yaw: 0.6, hyaw: 0.75, head, nhx: 30, nhy: 36, fhx: 110, fhy: 14, nax: -84 + x });
+
 export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
   punch: PUNCH,
   hook: HOOK,
@@ -1300,6 +1306,30 @@ export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
     ],
     [0.26, LIE({ nhy: 30, fhy: 10, head: 0.2 }), both],
     [0.56, LIE(), both],
+  ],
+  /* many quick hits: steps back while the head shakes */
+  rapid: [
+    [0.05, JOLT(-14, -0.2, -0.04), out],
+    [0.05, JOLT(-16, 0.02, 0.08), both],
+    [0.05, JOLT(-22, -0.2, -0.06), out],
+    [0.05, JOLT(-24, 0.02, 0.06), both],
+    [0.05, JOLT(-30, -0.22, -0.08), out],
+    [0.05, JOLT(-32, 0.02, 0.04), both],
+    [0.05, JOLT(-38, -0.24, -0.1), out],
+    [0.05, JOLT(-40, 0, 0.02), both],
+    [0.05, JOLT(-46, -0.26, -0.12), out],
+    [0.05, JOLT(-50, 0, 0), both],
+    [0.06, JOLT(-72, -0.34, -0.26), out],
+    [0.2, JOLT(-84, -0.2, -0.2), both],
+    [0.3, STANCE, both],
+  ],
+  /* two rakes across the face */
+  clawed: [
+    [0.07, JOLT(-24, -0.34, -0.1), out],
+    [0.17, JOLT(-28, 0.1, 0.14), both],
+    [0.07, JOLT(-50, -0.36, -0.16), out],
+    [0.2, JOLT(-60, 0.06, 0.08), both],
+    [0.3, STANCE, both],
   ],
   fall: [
     // hit in the air or swept: drops down off balance
