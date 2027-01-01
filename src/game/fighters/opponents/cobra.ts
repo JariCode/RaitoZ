@@ -1299,7 +1299,7 @@ export class Cobra extends Rival {
     );
   }
 
-  /* Joints of the figure-four grip: one hand on RaitoZ's wrist, the other one under Cobra's own wrist */
+  /* Joints of the figure-four grip: one hand on RaitoZ's wrist, the other one on Cobra's own wrist */
   private figureFour(k: KeyLock) {
     const y = lerp(-160, -124, k.d);
     const W = this.pinned.wrist;
@@ -1313,7 +1313,7 @@ export class Cobra extends Rival {
     return { sl, sr, el, er, h2, U1 };
   }
 
-  /* The arm that goes under RaitoZ's bent arm. The hand closes on his own wrist from below, out of sight. */
+  /* The arm that goes under RaitoZ's bent arm. Its hand is drawn later, on top of his own wrist. */
   private lyingFarArm(k: KeyLock) {
     const { sr, er, h2 } = this.figureFour(k);
     this.arm(sr, er, h2, KGI, KSK, false, null);
@@ -1323,8 +1323,10 @@ export class Cobra extends Rival {
   private lyingTop(k: KeyLock) {
     const g = this.g;
     const y = lerp(-160, -124, k.d);
-    const { sl, el, U1 } = this.figureFour(k);
+    const { sl, el, er, h2, U1 } = this.figureFour(k);
     this.arm(sl, el, U1, KGI, KSK, false, false);
+    // the hand that came under RaitoZ's arm closes on his own wrist
+    this.at(h2, Math.atan2(h2.y - er.y, h2.x - er.x), () => this.fist(pt(-16, 0), 0, KSK, false));
     const t = new Path2D();
     t.moveTo(k.x - 70, y - 28);
     t.quadraticCurveTo(k.x, y - 52, k.x + 70, y - 28);
