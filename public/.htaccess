@@ -1,0 +1,68 @@
+# RaitoZ – julkaisun asetukset Apachelle
+# Tiedosto on kansiossa public/, josta Vite kopioi sen dist-kansioon.
+
+Options -Indexes
+ServerSignature Off
+AddDefaultCharset UTF-8
+
+# ---------- HTTPS ja sallitut pyynnöt ----------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Staattinen sivu: vain GET ja HEAD
+  RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+  RewriteRule ^ - [R=405,L]
+
+  # HTTP -> HTTPS. Varmenteen uusinta (.well-known) jätetään rauhaan.
+  # Osoite on kiinteä, jotta väärennetty Host-otsake ei ohjaa muualle.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://raitoz.jaricode.fi%{REQUEST_URI} [R=301,L,NE]
+
+  # Piilotiedostot ja -kansiot (.git, .env, .htaccess ...) näkyvät olemattomina
+  RewriteRule (^|/)\.(?!well-known(/|$)) - [R=404,L]
+</IfModule>
+
+# Lähdekoodi, asetukset ja varmuuskopiot eivät kuulu julkaisuun
+<FilesMatch "(?i)(^\.|\.(map|md|ts|tsx|jsx|lock|log|sql|bak|old|orig|swp|sh|ya?ml|zip|tar|gz)$|^(package(-lock)?|tsconfig.*)\.json$)">
+  Require all denied
+</FilesMatch>
+
+# ---------- Tietoturvaotsakkeet ----------
+<IfModule mod_headers.c>
+  # Kaikki ladataan vain omasta osoitteesta. data: ja blob: ovat Phaserin kuvia varten.
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), midi=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+
+  # ---------- Välimuisti ----------
+  # Oletus: selain tarkistaa aina, onko uudempi versio (index.html, sw.js, manifest)
+  Header set Cache-Control "no-cache"
+  # Ikonit
+  <FilesMatch "\.(png|svg|ico)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  # Viten tiedostonimissä on tarkiste, joten ne voi tallentaa pysyvästi
+  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css|woff2|png|svg|webp|mp3|ogg)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+# ---------- Tiedostotyypit ja pakkaus ----------
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType text/javascript .js
+  AddType font/woff2 .woff2
+  AddType image/svg+xml .svg
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/manifest+json image/svg+xml
+</IfModule>
