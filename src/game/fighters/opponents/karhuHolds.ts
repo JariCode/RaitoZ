@@ -2,7 +2,7 @@
 import { both, inn, out } from '../Fighter';
 import type { Keyframe, Pose } from '../Fighter';
 import { P, STANCE as RAITO } from '../raitoMoves';
-import type { RivalGrip } from '../raitoMoves';
+import type { KarhuGrip } from '../raitoMoves';
 
 /* Wrestling stance: hips low, back leaning forward, open hands ready to grab */
 export const STANCE: Pose = P({
@@ -72,7 +72,7 @@ const PIN = (q: Partial<Pose> = {}) =>
     ...q,
   });
 
-export const KARHU_HOLDS: Record<RivalGrip, Keyframe[]> = {
+export const KARHU_HOLDS: Record<KarhuGrip, Keyframe[]> = {
   /* snaps RaitoZ down to the mat, locks the waist, lifts him upside down and throws him over backwards */
   reverseLift: [
     [
@@ -371,7 +371,7 @@ export const KARHU_HOLDS: Record<RivalGrip, Keyframe[]> = {
 };
 
 /* What happens to RaitoZ at the same time */
-export const RAITO_HELD: Record<`held-${RivalGrip}`, Keyframe[]> = {
+export const RAITO_HELD_BY_KARHU: Record<`held-${KarhuGrip}`, Keyframe[]> = {
   'held-reverseLift': [
     [0.16, STAND(206, { lean: 0.1 }), both],
     [

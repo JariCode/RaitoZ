@@ -5,8 +5,10 @@ import type { Body, Keyframe, Pose } from './Fighter';
 /* ---------- Measurements, poses and moves ---------- */
 /* Holds: both fighters move together */
 export type Grip = 'throw' | 'lock' | 'wrestle' | 'choke';
-/* Karhu's holds on RaitoZ */
-export type RivalGrip = 'reverseLift' | 'slam' | 'suplex' | 'pin';
+/* The opponents' holds on RaitoZ */
+export type KarhuGrip = 'reverseLift' | 'slam' | 'suplex' | 'pin';
+export type AoiGrip = 'outerReap' | 'shoulderThrow' | 'armlock' | 'circleThrow';
+export type RivalGrip = KarhuGrip | AoiGrip;
 export type RaitoHeld = `held-${RivalGrip}`;
 export type RaitoMove =
   | 'punch'
@@ -70,8 +72,9 @@ export const TAKE_OFF = 0.09;
 export const LANDING = 0.51; // the feet are off the floor between these times of the jump
 
 /* Blocking, held as long as the key is down. The arms go where the blow is coming from. */
-export type Threat = 'body' | 'head' | 'above';
+export type Threat = 'low' | 'body' | 'head' | 'above';
 export const GUARDS: Record<Threat, Pose> = {
+  low: P({ px: -4, lean: 0.13, nhx: 80, nhy: 68, fhx: 100, fhy: 60 }),
   body: P({ px: 2, lean: 0.1, nhx: 80, nhy: -4, fhx: 98, fhy: -22 }),
   head: P({ px: 2, lean: 0.08, nhx: 66, nhy: -74, fhx: 84, fhy: -96 }),
   above: P({ px: -2, py: -214, lean: 0.04, head: -0.14, nhx: 58, nhy: -112, fhx: 84, fhy: -104 }),

@@ -53,6 +53,14 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['swing', 'Lyönti (heikko)'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Aoi: [
+    ['outerReap', 'Ulkoniitto ja sidonta'],
+    ['shoulderThrow', 'Olkaheitto'],
+    ['armlock', 'Olkaheitto ja jujigatame'],
+    ['circleThrow', 'Ympyräheitto'],
+    ['weak', 'Potku (heikko)'],
+    ['hit', 'RaitoZ potkaisee'],
+  ],
 };
 
 interface Props {

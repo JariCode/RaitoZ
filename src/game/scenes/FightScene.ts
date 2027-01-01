@@ -9,7 +9,7 @@ import { Raito } from '../fighters/Raito';
 import type { RaitoMove } from '../fighters/Raito';
 import { GRIP_X, HITS, isGrip } from '../fighters/raitoMoves';
 import type { Grip, RivalGrip } from '../fighters/raitoMoves';
-import { BLOWS, LANDS, connect, drawHold, dust } from '../grips';
+import { BLOWS, LANDS, OVER, TAPS, connect, drawHold, dust } from '../grips';
 import { star } from '../star';
 import {
   LAMPS,
@@ -36,6 +36,8 @@ export const ACTION = 'action';
 export const GO = 'go';
 /* Game event that starts a move of the opponent */
 export const RIVAL_ACTION = 'rival-action';
+/* Game event: RaitoZ gives up in the opponent's hold. Carries the name of the hold. */
+export const SUBMISSION = 'submission';
 
 const NEAR = 300; // closest distance to the opponent
 const CONTACT = 50; // a blow is aimed this far in front of RaitoZ's centre
@@ -66,7 +68,7 @@ export class FightScene extends Scene {
      side = how far from the centre RaitoZ was caught, blow = next punch from the top. */
   private hold:
     | { by: 'raito'; m: Grip; from: number; blow: number }
-    | { by: 'rival'; m: RivalGrip; from: number; side: number }
+    | { by: 'rival'; m: RivalGrip; from: number; side: number; tapped: boolean }
     | null = null;
   /* The opponent steps close for a hold: distance walked and time. back = returns to the starting place. */
   private approach: { m: RivalGrip; x: number; t: number; back: boolean } | null = null;
@@ -141,7 +143,8 @@ export class FightScene extends Scene {
     const dt = Math.min(0.05, delta / 1000);
     this.time0 += dt;
     const e = this.attack?.e;
-    this.raito.threat = e?.above ? 'above' : e?.high ? 'head' : 'body';
+    this.raito.threat = e?.above ? 'above' : e?.high ? 'head' : e?.weak ? 'low' : 'body';
+    this.raito.parry = !!e?.weak;
     this.aim();
     this.raito.update(dt, this.time0);
     this.rival?.update(dt, this.time0);
@@ -243,7 +246,7 @@ export class FightScene extends Scene {
     this.shift = side;
     this.approach = null;
     this.slip = pt(0, 0);
-    this.hold = { by: 'rival', m, from, side };
+    this.hold = { by: 'rival', m, from, side, tapped: false };
   }
 
   /* The opponent's place: hops to the right distance before the blow and back after it */
@@ -325,6 +328,11 @@ export class FightScene extends Scene {
           const q = raito.pose[b.part];
           h.blow++;
           this.fx = { t: 0, size: 50, x: raito.x + q.x + 22, y: q.y + 18 };
+        }
+        const tap = h.by === 'rival' ? TAPS[h.m] : undefined;
+        if (h.by === 'rival' && tap && !h.tapped && t >= tap) {
+          h.tapped = true;
+          this.game.events.emit(SUBMISSION, h.m);
         }
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const s = land > 0 && !still ? Math.exp(-land * 11) * 7 : 0;
@@ -540,14 +548,15 @@ export class FightScene extends Scene {
         raito,
         rival,
         () => this.place(k, raito.x, raito.pose.p.dir),
-        () => this.place(k, rival.gap / 2 + late, -1),
+        () => this.place(k, rival.gap / 2 + late, -rival.pose.p.dir),
+        () => this.place(k),
       );
       const land = LANDS[m];
       this.place(k);
       if (land && by === 'raito')
         dust(k, rival.gap / 2 - rival.pose.pel.x + (m === 'wrestle' ? 70 : 60), raito.elapsed - land);
-      if (land && by === 'rival')
-        dust(k, raito.x + raito.pose.pel.x + (m === 'suplex' ? 60 : -60), rival.elapsed - land);
+      if (land && this.hold.by === 'rival')
+        dust(k, raito.x + raito.pose.pel.x + (OVER.includes(this.hold.m) ? 60 : -60), rival.elapsed - land);
       star(k, fx.x, fx.y, fx.size, fx.t);
       t.refresh();
       return;

@@ -15,7 +15,16 @@ export const LANDS: Partial<Record<Grip | RivalGrip, number>> = {
   slam: 1.2,
   suplex: 1.37,
   pin: 0.67,
+  outerReap: 0.66,
+  shoulderThrow: 0.94,
+  armlock: 0.94,
+  circleThrow: 1.02,
 };
+
+/* Throws where RaitoZ flies over the opponent and lands on the other side */
+export const OVER: readonly RivalGrip[] = ['suplex', 'shoulderThrow', 'armlock', 'circleThrow'];
+/* When RaitoZ taps the mat to give up, in seconds */
+export const TAPS: Partial<Record<RivalGrip, number>> = { armlock: 2.02 };
 const LIFTED = 0.69; // the thrown opponent is upside down from this moment on
 /* Punches from the top: time and the fist that hits */
 export const BLOWS: readonly { at: number; part: 'nw' | 'fw' }[] = [
@@ -107,10 +116,12 @@ export function connect(raito: Raito, rival: Rival, time: number) {
   }
 }
 
-/* The opponent holds: the hands follow RaitoZ's thighs, waist or shoulders */
+/* The opponent holds: the hands follow RaitoZ's thighs, waist, shoulders or jacket, or RaitoZ's wrist follows the hand */
 function follow(raito: Raito, rival: Rival, time: number) {
   const r = raito.pose;
-  const toRival = (q: Pt) => pt(rival.gap / 2 - raito.x - q.x, q.y);
+  const d = rival.posed.dir;
+  const toRival = (q: Pt) => pt((rival.gap / 2 - raito.x - q.x) * d, q.y);
+  const toRaito = (q: Pt) => pt(rival.gap / 2 - raito.x - q.x * d, q.y);
   // point beside the line from a to b: k = how far along it, d = how far beside it
   const beside = (a: Pt, b: Pt, k: number, d: number) => {
     const m = mix(a, b, k);
@@ -126,11 +137,25 @@ function follow(raito: Raito, rival: Rival, time: number) {
   hold(beside(r.nh, r.nk, 0.62, 26), beside(r.fh, r.fk, 0.5, 30), p.gk);
   hold(beside(r.chest, r.pel, 0.72, 40), beside(r.chest, r.pel, 0.55, 44), p.gw);
   hold(mix(r.ns, r.neck, 0.25), mix(r.fs, r.fe, 0.25), p.gc);
+  hold(mix(mix(r.ns, r.neck, 0.55), r.pel, 0.22), mix(r.fe, r.fw, 0.25), p.gj);
   rival.repose(p, time);
+  const wrist = rival.heldWrist;
+  if (wrist) {
+    // the straight arm points away from the viewer, up to the opponent's chest
+    r.fw = pt(wrist.x - raito.x, wrist.y);
+    r.fe = mix(r.fs, r.fw, 0.52);
+  } else if (p.lk) raito.repose(reach(raito, raito.posed, 'f', toRaito(rival.pose.fw), p.lk), time);
 }
 
-/* Draws both fighters. asRaito and asRival set the coordinates of each one. */
-export function drawHold(g: Ctx, raito: Raito, rival: Rival, asRaito: () => void, asRival: () => void) {
+/* Draws both fighters. asRaito, asRival and asStage set the coordinates of each one and of the stage. */
+export function drawHold(
+  g: Ctx,
+  raito: Raito,
+  rival: Rival,
+  asRaito: () => void,
+  asRival: () => void,
+  asStage: () => void,
+) {
   const m = raito.doing;
   const t = raito.elapsed;
   const R = (draw: () => void) => {
@@ -147,14 +172,14 @@ export function drawHold(g: Ctx, raito: Raito, rival: Rival, asRaito: () => void
     rival.drawParts(g, q);
   };
   if (rival.grabbing) {
-    rivalPart({ far: true });
-    if (rival.grabbing === 'between') {
-      rivalPart({ body: true });
-      R(() => raito.draw(g));
-      rivalPart({ near: true });
-    } else {
-      R(() => raito.draw(g));
-      rivalPart({ body: true, near: true });
+    for (const layer of rival.layers) {
+      if (layer === 'raito') R(() => raito.draw(g));
+      else if (layer === 'raitoArm') part({ na: true });
+      else if (layer === 'rival') O();
+      else if (typeof layer === 'function') {
+        asStage();
+        layer(g);
+      } else rivalPart(layer);
     }
   } else if (m === 'wrestle' && t > 0.2) {
     // astride from the start: the opponent stays between RaitoZ's far and near leg, the far arm reaches round the legs

@@ -15,6 +15,7 @@ export interface Strike {
    above = comes down from above. light = barely hurts. low = sweeps the legs, a jump avoids it.
    does = RaitoZ's reaction to a body or leg hit, when it is not the usual one.
    raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit.
+   weak = RaitoZ blocks it by himself when he stands still.
    hold = grabs RaitoZ: he is drawn behind the opponent or between the body and the near arm. */
 export interface Exchange {
   strikes: Strike[];
@@ -23,6 +24,7 @@ export interface Exchange {
   above?: boolean;
   light?: boolean;
   low?: boolean;
+  weak?: boolean;
   does?: 'gut' | 'gutFar' | 'pushed' | 'fall';
   raito?: RaitoMove;
   hold?: 'front' | 'between';
@@ -30,6 +32,10 @@ export interface Exchange {
 
 /* Parts of an opponent when RaitoZ is drawn between them: far arm, body with the legs and head, near arm */
 export type RivalParts = Partial<Record<'far' | 'body' | 'near', boolean>>;
+
+/* One layer of a hold, from back to front: RaitoZ, his near arm again, the whole opponent, some of the opponent's parts
+   or a drawing of its own in the coordinates of the stage */
+export type HoldLayer = 'raito' | 'raitoArm' | 'rival' | RivalParts | ((g: Ctx) => void);
 
 const STEP = 110; // length of a step
 
@@ -91,6 +97,18 @@ export abstract class Rival extends Fighter<string> {
   /* How RaitoZ is held right now */
   get grabbing() {
     return this.move ? this.exchanges[this.move]?.hold : undefined;
+  }
+
+  /* Drawing order of the present hold */
+  get layers(): HoldLayer[] {
+    return this.grabbing === 'between'
+      ? [{ far: true }, { body: true }, 'raito', { near: true }]
+      : [{ far: true }, 'raito', { body: true, near: true }];
+  }
+
+  /* Where RaitoZ's far wrist is kept on the stage, when the opponent is drawn from the front */
+  get heldWrist(): Pt | null {
+    return null;
   }
 
   /* The hold did not reach RaitoZ */

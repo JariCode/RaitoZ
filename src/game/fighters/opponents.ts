@@ -2,6 +2,7 @@
 import { TAU, cap, mix, pt, solve } from './Fighter';
 import type { Ctx, Pose, Pt } from './Fighter';
 import { B, P } from './Raito';
+import { Aoi } from './opponents/aoi';
 import { Haneul } from './opponents/haneul';
 import { Karhu } from './opponents/karhu';
 import { Kuroda } from './opponents/kuroda';
@@ -103,7 +104,9 @@ export const OPPONENTS: Opponent[] = [
     },
   },
   {
-    name: 'Judoka',
+    name: 'Aoi',
+    style: 'Judo',
+    create: () => new Aoi(),
     gi: 1,
     open: 1,
     bulk: 1.1,

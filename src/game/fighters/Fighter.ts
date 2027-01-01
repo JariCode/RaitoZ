@@ -82,6 +82,8 @@ export interface Pose {
   gw: number;
   gc: number;
   roar: number;
+  /* Aoi's grip on the collar and the sleeve */
+  gj: number;
 }
 
 /* Values of the special fields when nothing special happens */
@@ -114,6 +116,7 @@ export const PLAIN = {
   gw: 0,
   gc: 0,
   roar: 0,
+  gj: 0,
 };
 
 /* [duration in seconds, pose, easing] */
@@ -660,6 +663,45 @@ export class Pen {
         for (const y of [-10, -1, 8]) this.line(INK, 2, [24, y], [34, y]); // gaps between the knuckles
         for (const y of [-14, -5.5, 3.5]) this.line(c.lo, 2, [21, y - 2], [18, y, 21, y + 3]);
       }
+    });
+  }
+
+  /* Open gripping hand, -y = thumb side */
+  grab(q: Pt, a: number, c: Tones, palm: boolean) {
+    this.at(q, a, () => {
+      const fin = (x: number, y: number, b: number, l: number) => {
+        const k = new Path2D();
+        cap(k, pt(x, y), 7.5, pt(x + l * 0.55, y + b * 0.4), 7.5);
+        cap(k, pt(x + l * 0.55, y + b * 0.4), 7.5, pt(x + l * 0.95, y + b + 5), 6.5);
+        this.shape(
+          k,
+          { lo: c.mid },
+          () => this.line(c.hi, 2.4, [x + 2, y - 3], [x + l * 0.5, y + b * 0.4 - 3]),
+          5,
+        );
+      };
+      const th = () => {
+        const k = new Path2D();
+        cap(k, pt(4, -12), 9, pt(20, -25), 8);
+        cap(k, pt(20, -25), 8, pt(34, -27), 6.5);
+        this.shape(k, { lo: c.mid }, () => this.line(c.hi, 2.4, [8, -15], [20, -27]), 5);
+      };
+      if (!palm) th();
+      fin(22, 11, 9, 24);
+      fin(25, 3, 8, 30);
+      fin(26, -5, 7, 31);
+      fin(25, -12, 5, 27);
+      this.shape(
+        new Path2D('M-10,-12 Q2,-19 16,-20 Q30,-20 33,-12 L32,10 Q29,19 16,19 Q2,18 -10,12 Z'),
+        c,
+        () => {
+          this.poly(c.mid, [-12, -24], [40, -24], [40, 8], [12, 12], [-12, 6]);
+          this.poly(c.hi, [0, -20], [30, -22], [30, -14], [8, -12]);
+          if (palm) this.line(c.lo, 2.2, [6, -12], [14, -2, 8, 12]);
+        },
+      );
+      if (palm) th();
+      else for (const y of [-11, -4, 4, 11]) this.line(c.lo, 2, [24, y - 2], [21, y, 24, y + 2]);
     });
   }
 

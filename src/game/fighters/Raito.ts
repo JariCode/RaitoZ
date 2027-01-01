@@ -34,7 +34,8 @@ import {
   isGrip,
 } from './raitoMoves';
 import type { RaitoMove, RivalGrip, Threat, Zone } from './raitoMoves';
-import { RAITO_HELD } from './opponents/karhuHolds';
+import { RAITO_HELD_BY_AOI } from './opponents/aoiHolds';
+import { RAITO_HELD_BY_KARHU } from './opponents/karhuHolds';
 export { B, P, STANCE } from './raitoMoves';
 export type { RaitoMove } from './raitoMoves';
 
@@ -64,6 +65,9 @@ export const tieAt = (s: Solved) => {
 export type Parts = Partial<Record<'sh' | 'fa' | 'fl' | 'nl' | 'bo' | 'he' | 'na', boolean>>;
 const ALL: Parts = { sh: true, fa: true, fl: true, nl: true, bo: true, he: true, na: true };
 
+/* What happens to RaitoZ in the opponents' holds */
+const RAITO_HELD = { ...RAITO_HELD_BY_KARHU, ...RAITO_HELD_BY_AOI };
+
 export class Raito extends Fighter<RaitoMove> {
   private belt = [chain(8, 12.5, -0.2), chain(7, 12.5, 0.3)];
   /* 0 = eyes closed, 1 = open. Only story scenes change this. */
@@ -76,6 +80,8 @@ export class Raito extends Fighter<RaitoMove> {
 
   /* What the player asks for: direction -1, 0 or 1, crouching and blocking */
   go = { x: 0, down: false, guard: false };
+  /* Blocks a weak blow without being asked, when he stands still */
+  parry = false;
   /* Where the opponent's blow is coming from */
   threat: Threat = 'body';
   /* Place on the stage and the limits of walking */
@@ -214,9 +220,10 @@ export class Raito extends Fighter<RaitoMove> {
     if (this.held) return blend(this.caught, p, both(clamp((this.mt - this.caughtAt) / 0.14)));
     const { go } = this;
     const air = this.move === 'leap' && this.mt > TAKE_OFF && this.mt < LANDING;
-    const walking = !this.move && !go.down && !go.guard && this.low < 0.3;
+    const guard = go.guard || (this.parry && !go.x && !go.down);
+    const walking = !this.move && !go.down && !guard && this.low < 0.3;
     this.low = clamp(this.low + (go.down && !this.move ? dt : -dt) / 0.11);
-    this.shield = clamp(this.shield + (go.guard && !this.move ? dt : -dt) / 0.09);
+    this.shield = clamp(this.shield + (guard && !this.move ? dt : -dt) / 0.09);
     this.cover = this.shield
       ? blend(this.cover, GUARDS[this.threat], Math.min(1, dt * 20))
       : GUARDS[this.threat];
