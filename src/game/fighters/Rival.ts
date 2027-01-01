@@ -10,15 +10,36 @@ export interface Strike {
   at: number;
   until?: number;
   size: number;
+  /* These replace the same values of the whole move */
+  high?: boolean;
+  does?: Exchange['does'];
+}
+
+/* Places of an opponent who moves through smoke: his own, behind RaitoZ or where he was when the move started */
+type Where = 'home' | 'behind' | 'same';
+/* From which moment he is there, how much further from it (positive = forwards) and hidden or not */
+export interface Stop {
+  at: number;
+  where: Where;
+  dx?: number;
+  hidden?: boolean;
+}
+
+/* A cloud of smoke: when it starts and where */
+export interface Puff {
+  at: number;
+  where: Where;
+  dx?: number;
 }
 
 /* reach = how far the blow lands from the attacker. high = at head height, passes over a crouching fighter.
    above = comes down from above. light = barely hurts. low = sweeps the legs, a jump avoids it.
-   does = RaitoZ's reaction to a body or leg hit, when it is not the usual one. rapid, clawed and slapped cover a whole series of hits to the head, reeled is a hard kick to the head.
+   does = RaitoZ's reaction to a body or leg hit, when it is not the usual one. rapid, clawed, slapped and chopped cover a whole series of hits to the head, reeled is a hard kick to the head.
    raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit.
    dodge = the opponent gets out of the way of RaitoZ's strike, it never lands.
    weak = RaitoZ blocks it by himself when he stands still. The value tells how high his arms meet it.
    check = a kick at the legs, RaitoZ blocks it with a raised shin. A sweep (low) cannot be blocked, only avoided by moving back or jumping.
+   shin = hits the shins, otherwise like any kick. dust = rises at these times and distances from his place, positive = away from RaitoZ.
    hold = grabs RaitoZ: he is drawn behind the opponent or between the body and the near arm. The strikes land during the hold.
    letsGo = the hold opens without a cut and both stay where they are. */
 export interface Exchange {
@@ -30,6 +51,8 @@ export interface Exchange {
   low?: boolean;
   weak?: 'low' | 'body';
   check?: boolean;
+  shin?: boolean;
+  dust?: [time: number, x: number][];
   does?:
     | 'gut'
     | 'gutFar'
@@ -41,6 +64,10 @@ export interface Exchange {
     | 'reeled'
     | 'slapped'
     | 'flung'
+    | 'stumble'
+    | 'staggered'
+    | 'chopped'
+    | 'tripped'
     | 'fall';
   raito?: RaitoMove;
   dodge?: boolean;
@@ -70,6 +97,7 @@ const PAIN: Record<string, [number, number]> = {
   hurtHead: [0, 0.45],
   hurtBody: [0, 0.45],
   hurtLeg: [0, 0.8],
+  caught: [0, 0.5],
   push: [0, 0.45],
   'held-throw': [0.94, 9],
   'held-lock': [0.94, 9],
@@ -101,6 +129,59 @@ export abstract class Rival extends Fighter<string> {
       leg: this.onStage(s.fk),
     };
   }
+
+  /* ---------- Moving through smoke ---------- */
+  protected readonly stops: Record<string, Stop[]> = {};
+  protected readonly clouds: Record<string, Puff[]> = {};
+  protected same: Pick<Stop, 'where' | 'dx'> = { where: 'home' }; // place where the present move started
+
+  /* Where he is now */
+  get spot(): Stop {
+    const stops = this.move ? this.stops[this.move] : undefined;
+    const stop = stops?.findLast((q) => this.mt >= q.at);
+    if (!stop) return { at: 0, where: 'home' };
+    return stop.where === 'same' ? { ...stop, ...this.same } : stop;
+  }
+
+  get hidden() {
+    return !!this.spot.hidden;
+  }
+
+  /* Does the move go through the smoke? */
+  get travels() {
+    return !!this.move && this.move in this.stops;
+  }
+
+  /* Does the move go behind RaitoZ? */
+  goesBehind(move = this.move) {
+    const stops = move ? this.stops[move] : undefined;
+    return !!stops?.some((q) => (q.where === 'same' ? this.same : q).where === 'behind');
+  }
+
+  /* Clouds of the present move */
+  get puffs(): Puff[] {
+    const clouds = this.move ? this.clouds[this.move] : undefined;
+    const { where, dx = 0 } = this.same;
+    return (clouds ?? []).map((q) => (q.where === 'same' ? { at: q.at, where, dx: dx + (q.dx ?? 0) } : q));
+  }
+
+  /* A smoke bomb in the air, in the figure's coordinates */
+  get bombAt(): Pt | null {
+    return null;
+  }
+
+  /* Would a hit hurt more than usual right now? */
+  get exposed() {
+    return false;
+  }
+
+  /* What RaitoZ aims at right now */
+  get marks(): Record<Zone, Pt> {
+    return this.targets;
+  }
+
+  /* Height of the top of the screen above the floor */
+  sky = 0;
 
   /* A point of the figure in the size of the stage */
   onStage(q: Pt): Pt {
@@ -239,7 +320,9 @@ export abstract class Rival extends Fighter<string> {
   protected abstract farArm(s: Solved): void;
 
   /* Pose and distance from the spotlight when t seconds have passed in the introduction */
-  abstract entrance(t: number): { pose: Pose; x: number };
+  abstract entrance(t: number): { pose: Pose; x: number; hidden?: boolean };
+  /* Is he only a shadow until he steps into the light? */
+  readonly shadowed: boolean = true;
   /* Times of the impact stars in the introduction, in seconds, and their centre */
   readonly impacts: readonly number[] = [];
   impactPoint(s: Solved): Pt {

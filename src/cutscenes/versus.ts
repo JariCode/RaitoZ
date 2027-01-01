@@ -93,7 +93,7 @@ function versus(st: Stage, o: Opponent) {
       [1, '#e8935a00'],
     ]);
     g.globalAlpha = 1;
-    const { pose, x } = rival.entrance(t);
+    const { pose, x, hidden } = rival.entrance(t);
     const s = rival.solveAt(pose, time, 0);
     const shake = calm.matches
       ? 0
@@ -101,8 +101,10 @@ function versus(st: Stage, o: Opponent) {
     g.save();
     g.translate(x + shake * sin(t * 90), shake * cos(t * 80));
     g.scale(-rival.size, rival.size);
-    rival.drawTrail(g, s);
-    rival.drawPose(g, s);
+    if (!hidden) {
+      rival.drawTrail(g, s);
+      rival.drawPose(g, s);
+    }
     rival.drawEffects(g, t);
     const at = rival.impactPoint(s);
     for (const h of rival.impacts) if (t > h) star(g, at.x, at.y, 54, t - h);
@@ -118,7 +120,7 @@ function versus(st: Stage, o: Opponent) {
       g.drawImage(g.canvas, jolt * sin(t * 70) * unit, jolt * cos(t * 60) * unit);
     }
     // the fighter is a shadow until he steps into the light
-    const dark = 1 - seg(t, 0.5, 1.45);
+    const dark = rival.shadowed ? 1 - seg(t, 0.5, 1.45) : 0;
     if (dark > 0) {
       cam();
       g.globalAlpha = dark * 0.72;

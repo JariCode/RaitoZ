@@ -8,6 +8,7 @@ import { Cobra } from './opponents/cobra';
 import { Haneul } from './opponents/haneul';
 import { Iwao } from './opponents/iwao';
 import { Karhu } from './opponents/karhu';
+import { Kiri } from './opponents/kiri';
 import { Kuroda } from './opponents/kuroda';
 import { Long } from './opponents/long';
 import { RautaRane } from './opponents/rautaRane';
@@ -236,7 +237,10 @@ export const OPPONENTS: Opponent[] = [
     },
   },
   {
-    name: 'Ninja',
+    name: 'Kiri',
+    style: 'Ninjutsu',
+    create: () => new Kiri(),
+    split: 4.4,
     gi: 1,
     open: 1,
     hood: 1,

@@ -100,6 +100,14 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['clinch', 'Niskaote ja polvet'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Kiri: [
+    ['smoke', 'Savupommi ja isku takaa'],
+    ['dive', 'Syöksypotku ylhäältä'],
+    ['hands', 'Käsisyrjäsarja'],
+    ['slide', 'Liukupotku'],
+    ['dodge', 'RaitoZ potkaisee ja Kiri katoaa'],
+    ['guess', 'RaitoZ arvaa paikan ja potkaisee'],
+  ],
   Cobra: [
     ['takedown', 'Alasvienti ja lyönnit'],
     ['armBar', 'Jujigatame'],

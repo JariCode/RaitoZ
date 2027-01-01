@@ -37,6 +37,11 @@ export type RaitoMove =
   | 'reeled'
   | 'slapped'
   | 'flung'
+  | 'stumble'
+  | 'staggered'
+  | 'chopped'
+  | 'tripped'
+  | 'guess'
   | 'fall';
 export const B: Body = {
   torso: 165,
@@ -83,8 +88,9 @@ export const TAKE_OFF = 0.09;
 export const LANDING = 0.51; // the feet are off the floor between these times of the jump
 
 /* Blocking, held as long as the key is down. The arms go where the blow is coming from.
-   leg = Thai shin check: the front knee rises towards the elbow, the shin meets the kick and the hands stay up. */
-export type Threat = 'leg' | 'low' | 'body' | 'head' | 'above';
+   leg = Thai shin check: the front knee rises towards the elbow, the shin meets the kick and the hands stay up.
+   shin = the same lower, against a kick along the floor. */
+export type Threat = 'leg' | 'shin' | 'low' | 'body' | 'head' | 'above';
 export const GUARDS: Record<Threat, Pose> = {
   leg: P({
     px: -66,
@@ -100,6 +106,21 @@ export const GUARDS: Record<Threat, Pose> = {
     fax: 84,
     fay: -160,
     fa: 0.3,
+    fl: 0.9,
+  }),
+  shin: P({
+    px: -62,
+    py: -232,
+    lean: 0.06,
+    nhx: 62,
+    nhy: -38,
+    fhx: 92,
+    fhy: -52,
+    nay: -30,
+    na: 0.16,
+    fax: 92,
+    fay: -74,
+    fa: 0.2,
     fl: 0.9,
   }),
   low: P({ px: -4, lean: 0.13, nhx: 80, nhy: 68, fhx: 100, fhy: 60 }),
@@ -1098,8 +1119,21 @@ const LIE = (q: Partial<Pose> = {}) =>
   });
 
 /* Head and chest shaken by quick hits. x = place of the hip, head and lean = how they tilt. */
-const JOLT = (x: number, head: number, lean: number) =>
-  P({ px: x, py: -228, lean, yaw: 0.6, hyaw: 0.75, head, nhx: 30, nhy: 36, fhx: 110, fhy: 14, nax: -84 + x });
+const JOLT = (x: number, head: number, lean: number, q: Partial<Pose> = {}) =>
+  P({
+    px: x,
+    py: -228,
+    lean,
+    yaw: 0.6,
+    hyaw: 0.75,
+    head,
+    nhx: 30,
+    nhy: 36,
+    fhx: 110,
+    fhy: 14,
+    nax: -84 + x,
+    ...q,
+  });
 
 /* Head and chest thrown back by a palm thrust. i = how many he has taken, other = turned the other way. */
 const SLAP = (i: number, other: number) =>
@@ -1118,6 +1152,38 @@ const SLAP = (i: number, other: number) =>
     na: 0.4,
     fax: 78 - i * 24,
   });
+
+/* Steps away from an opponent behind, turns on the spot and kicks. dir -1 = turned around, x measured in that direction. */
+const moved = (q: Pose, x: number): Pose => ({ ...q, px: q.px + x, nax: q.nax + x, fax: q.fax + x });
+const TURNED = -128; // place after the step, seen from the other side
+const back = (q: Pose): Pose => ({ ...moved(q, TURNED), dir: -1 });
+const FACING = P({
+  px: 0,
+  py: -226,
+  lean: 0.02,
+  yaw: 0.1,
+  hyaw: 0.1,
+  nhx: -40,
+  nhy: 30,
+  fhx: 40,
+  fhy: 30,
+  nax: -56,
+  fax: 56,
+});
+const GUESS: Keyframe[] = [
+  [0.56, STANCE, both],
+  [0.24, moved(STANCE, 120), both],
+  [0.1, moved(FACING, -TURNED), both],
+  [0.115, back(FRONT[0][1]), both],
+  [0.08, back(FRONT[1][1]), out],
+  [0.14, back(FRONT[2][1]), both],
+  [0.14, back(FRONT[3][1]), both],
+  [0.24, back(STANCE), both],
+  [0.22, back(STANCE), both],
+  [0.05, back(FACING), both],
+  [0.125, moved(STANCE, 110), both],
+  [0.34, STANCE, both],
+];
 
 export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
   punch: PUNCH,
@@ -1428,6 +1494,104 @@ export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
     ],
     [0.44, STANCE, both],
   ],
+  /* hit in the neck from behind: stumbles forward */
+  stumble: [
+    [
+      0.08,
+      P({
+        px: 38,
+        py: -218,
+        lean: 0.44,
+        head: 0.34,
+        nhx: 80,
+        nhy: 44,
+        fhx: 124,
+        fhy: 40,
+        nax: -90,
+        nay: -34,
+        na: 0.3,
+      }),
+      out,
+    ],
+    [
+      0.18,
+      P({
+        px: 72,
+        py: -210,
+        lean: 0.4,
+        head: 0.26,
+        nhx: 70,
+        nhy: 66,
+        fhx: 110,
+        fhy: 60,
+        nax: -60,
+        nay: -36,
+        na: 0.4,
+        fax: 150,
+      }),
+      both,
+    ],
+    [0.26, P({ px: 50, py: -222, lean: 0.16, nax: -60, fax: 136 }), both],
+    [0.34, STANCE, both],
+  ],
+  /* kicked from above: staggers back */
+  staggered: [
+    [0.07, JOLT(-46, -0.3, -0.22), out],
+    [0.16, JOLT(-76, -0.1, -0.24, { py: -212, nax: -190, fax: 30 }), both],
+    [0.24, JOLT(-60, 0.12, 0.12, { py: -216, nax: -180, fax: 36 }), both],
+    [0.34, STANCE, both],
+  ],
+  /* knife hands to the neck, ribs and neck */
+  chopped: [
+    [0.05, JOLT(-16, -0.24, -0.06), out],
+    [0.12, JOLT(-20, 0.04, 0.06), both],
+    [0.06, JOLT(-30, 0.2, 0.3, { nhy: 56, fhy: 50 }), out],
+    [0.12, JOLT(-34, 0.1, 0.2), both],
+    [0.06, JOLT(-54, -0.34, -0.2), out],
+    [0.18, JOLT(-64, -0.16, -0.12), both],
+    [0.3, STANCE, both],
+  ],
+  /* the front leg is kicked from under him */
+  tripped: [
+    [
+      0.07,
+      P({
+        px: -16,
+        py: -196,
+        lean: 0.3,
+        head: 0.1,
+        nhx: 70,
+        nhy: 20,
+        fhx: 120,
+        fhy: 20,
+        fax: 34,
+        fay: -34,
+        fa: 0.3,
+      }),
+      out,
+    ],
+    [
+      0.24,
+      P({
+        px: -30,
+        py: -180,
+        lean: 0.34,
+        head: 0.06,
+        nhx: 60,
+        nhy: 40,
+        fhx: 96,
+        fhy: 66,
+        nax: -120,
+        fax: 10,
+        fay: -36,
+        fa: 0.4,
+      }),
+      both,
+    ],
+    [0.36, P({ px: -36, py: -216, lean: 0.16, nax: -130, fax: 30 }), both],
+    [0.3, STANCE, both],
+  ],
+  guess: GUESS,
   /* many quick hits: steps back while the head shakes */
   rapid: [
     [0.05, JOLT(-14, -0.2, -0.04), out],
@@ -1476,7 +1640,7 @@ export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
 };
 
 /* ---------- Where the strikes land ---------- */
-/* at = time of the hit, size = impact star, part = ankle or wrist that hits and the contact point from it, to = aimed at, does = what it does to the opponent */
+/* at = time of the hit, size = impact star, part = ankle or wrist that hits and the contact point from it, to = aimed at (not aimed when missing), does = what it does to the opponent */
 export type Zone = 'head' | 'body' | 'leg';
 export type Hurt = 'hurtHead' | 'hurtBody' | 'push' | 'hurtLeg';
 export interface Hit {
@@ -1484,7 +1648,7 @@ export interface Hit {
   size: number;
   part: 'nw' | 'fw' | 'na' | 'fa';
   from: [number, number];
-  to: Zone;
+  to?: Zone;
   does: Hurt;
 }
 
@@ -1495,6 +1659,7 @@ export const HITS: Partial<Record<RaitoMove, Hit>> = {
   legkick: { at: 0.25, size: 66, part: 'fa', from: [34, -6], to: 'leg', does: 'hurtLeg' },
   side: { at: 0.34, size: 64, part: 'na', from: [30, -6], to: 'body', does: 'push' },
   round: { at: 0.385, size: 60, part: 'na', from: [42, -10], to: 'head', does: 'hurtHead' },
+  guess: { at: 1.09, size: 84, part: 'fa', from: [34, -6], does: 'hurtBody' },
   jump: { at: 0.38, size: 66, part: 'fa', from: [34, -6], to: 'body', does: 'push' },
 };
 

@@ -7,6 +7,7 @@ import {
   both,
   chain,
   clamp,
+  flipPose,
   lerp,
   mix,
   near,
@@ -76,7 +77,9 @@ const CARRIED: Partial<Record<RaitoMove, [room: number, time: number]>> = {
 };
 
 /* Speed at which a hit pushes him back, when it is not the usual one */
-const PUSHED: Partial<Record<RaitoMove, number>> = { pushed: 1100, flung: 2000 };
+const PUSHED: Partial<Record<RaitoMove, number>> = { pushed: 1100, flung: 2000, stumble: 0 };
+
+const TURN = 0.14; // turning around takes this long, seconds
 
 /* What happens to RaitoZ in the opponents' holds */
 const RAITO_HELD = {
@@ -118,7 +121,25 @@ export class Raito extends Fighter<RaitoMove> {
   target: Record<Zone, Pt> | null = null;
   private aim = pt(0, 0); // how much the current strike differs from its drawn pose
   private facing = 1;
+  private way: 1 | -1 = 1; // -1 = the player has turned him around
+  private turning = 0; // time left of the turn
+  private before: Pose = STANCE; // pose where the turn started, seen from the new side
+  private blow = 1; // direction of the latest hit: 1 = from the front, -1 = from behind
   private trail: { x: number; y: number; t: number }[] = []; // path of the foot in a round kick
+
+  /* Which way he faces on the stage: 1 = right, -1 = left. His own coordinates are mirrored with it. */
+  get side() {
+    return this.way * (this.posed?.dir ?? 1);
+  }
+
+  /* Turns around on the spot, if he is free to do it */
+  turn(way: 1 | -1) {
+    if (way === this.way || this.move) return;
+    this.way = way;
+    this.before = flipPose(this.posed);
+    this.turning = TURN;
+    this.step = this.stride = 0;
+  }
 
   /* In a hold, his own or the opponent's */
   get holding() {
@@ -158,9 +179,14 @@ export class Raito extends Fighter<RaitoMove> {
     return this.step && this.heading < 0 ? this.stride : 0;
   }
 
+  /* Is the shin what stops the coming kick? */
+  private get lifts() {
+    return this.threat === 'leg' || this.threat === 'shin';
+  }
+
   /* Blocking a kick with the raised shin */
   get checking() {
-    return this.blocking && this.threat === 'leg';
+    return this.blocking && this.lifts;
   }
 
   private get hurt() {
@@ -177,6 +203,10 @@ export class Raito extends Fighter<RaitoMove> {
       this.move === 'reeled' ||
       this.move === 'slapped' ||
       this.move === 'flung' ||
+      this.move === 'stumble' ||
+      this.move === 'staggered' ||
+      this.move === 'chopped' ||
+      this.move === 'tripped' ||
       this.move === 'fall'
     );
   }
@@ -196,13 +226,15 @@ export class Raito extends Fighter<RaitoMove> {
     return near(q, s.nk, s.na, 34) || near(q, s.fk, s.fa, 34);
   }
 
-  /* Takes a blow at q: the arms stop it when blocking, otherwise the reaction depends on where it lands. does = special reaction to a body or leg hit. blocked = false for a sweep, which no block stops. */
-  takeHit(q: Pt, light = false, does: RaitoMove = 'hurtBody', blocked = this.blocking) {
+  /* Takes a blow at q: the arms stop it when blocking, otherwise the reaction depends on where it lands. does = special reaction to a body or leg hit. blocked = false for a sweep or a blow from behind, which no block stops. */
+  takeHit(q: Pt, light = false, does: RaitoMove = 'hurtBody', blocked = this.blocking, behind = false) {
+    this.blow = behind ? -1 : 1;
     if (blocked) this.jolt = light ? 0.4 : 1;
     else if (this.airborne) this.react('fall');
-    else if (does === 'rapid' || does === 'clawed' || does === 'slapped') {
+    else if (does === 'rapid' || does === 'clawed' || does === 'slapped' || does === 'chopped') {
       if (this.move !== does && this.move !== 'fall') this.react(does); // one reaction covers the whole series
-    } else if (does === 'reeled' || does === 'flung') this.react(does);
+    } else if (does === 'reeled' || does === 'flung' || does === 'stumble' || does === 'staggered')
+      this.react(does);
     else if (!light) this.react(q.y < this.pose.neck.y + 24 ? 'hurtHead' : does);
     else if (!this.move) this.react('tough');
   }
@@ -216,7 +248,7 @@ export class Raito extends Fighter<RaitoMove> {
   protected begin() {
     const h = this.move ? HITS[this.move] : null;
     this.aim = pt(0, 0);
-    if (!h || !this.target) return;
+    if (!h?.to || !this.target) return;
     const q = this.target[h.to];
     const [x, y] = AIMED[h.to];
     if (q.x - x <= REACH_EXTRA) this.aim = pt(q.x - x, q.y - y);
@@ -264,7 +296,7 @@ export class Raito extends Fighter<RaitoMove> {
     const air = this.move === 'leap' && this.mt > TAKE_OFF && this.mt < LANDING;
     const guard = go.guard || (this.parry && !go.x && !go.down);
     const walking = !this.move && !go.down && !guard && this.low < 0.3;
-    const crouch = go.down && !this.move && !(guard && this.threat === 'leg'); // rises for the shin check
+    const crouch = go.down && !this.move && !(guard && this.lifts); // rises for the shin check
     this.low = clamp(this.low + (crouch ? dt : -dt) / 0.11);
     this.shield = clamp(this.shield + (guard && !this.move ? dt : -dt) / 0.09);
     this.cover = this.shield
@@ -272,9 +304,9 @@ export class Raito extends Fighter<RaitoMove> {
       : GUARDS[this.threat];
     // a started step is finished before stopping, so the feet do not slide
     const finishing = walking && !go.x && this.step > 0;
-    const dir = finishing ? this.heading : walking || air ? go.x : 0;
-    const x = clamp(this.x + dir * dt * (air ? AIR : dir > 0 ? FORWARD : BACK), ...this.room);
-    const d = x - this.x;
+    const dir = finishing ? this.heading : walking || air ? go.x * this.way : 0; // 1 = forwards
+    const x = clamp(this.x + dir * this.way * dt * (air ? AIR : dir > 0 ? FORWARD : BACK), ...this.room);
+    const d = (x - this.x) * this.way;
     this.x = x;
     if (walking && d) {
       const s = this.step + d;
@@ -287,7 +319,7 @@ export class Raito extends Fighter<RaitoMove> {
     }
     if (this.hurt && this.mt < 0.25) {
       const speed = PUSHED[this.move!] ?? 300; // the hit pushes back, a tackle far
-      this.x = clamp(this.x - dt * speed * (1 - this.mt / 0.25), ...this.room);
+      this.x = clamp(this.x - this.way * this.blow * dt * speed * (1 - this.mt / 0.25), ...this.room);
     }
     // falls on his back or flies far: room for him at the edge of the screen
     const carried = this.move && CARRIED[this.move];
@@ -299,9 +331,13 @@ export class Raito extends Fighter<RaitoMove> {
     if (this.shield) p = blend(p, this.cover, both(this.shield));
     if (this.low) p = blend(p, CROUCH, both(this.low));
     if (this.jolt) {
-      this.x = clamp(this.x - dt * 190 * this.jolt, ...this.room);
+      this.x = clamp(this.x - this.way * dt * 190 * this.jolt, ...this.room);
       p = { ...p, px: p.px - 26 * this.jolt, lean: p.lean - 0.12 * this.jolt };
       this.jolt = Math.max(0, this.jolt - dt / 0.3);
+    }
+    if (this.turning) {
+      this.turning = Math.max(0, this.turning - dt);
+      p = blend(this.before, p, both(1 - this.turning / TURN));
     }
     return this.step ? stepping(p, this.step / STEP, this.stride, STEP) : p;
   }
