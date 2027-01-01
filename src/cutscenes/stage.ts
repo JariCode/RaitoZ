@@ -43,8 +43,8 @@ export class Stage {
 
   /* Camera: zoom, position and rotation */
   cam = (z = 1, x = 0, y = 0, rot = 0) => {
-    const g = this.g,
-      k = this.D * this.U * z;
+    const g = this.g;
+    const k = this.D * this.U * z;
     g.setTransform(1, 0, 0, 1, this.cv.width / 2, this.cv.height / 2);
     g.rotate(rot);
     g.scale(k, k);

@@ -6,14 +6,14 @@ import { gait } from '../raitoBack';
 import { Rival } from '../Rival';
 import type { Exchange } from '../Rival';
 
-const sin = Math.sin,
-  cos = Math.cos;
+const sin = Math.sin;
+const cos = Math.cos;
 
 /* ---------- Colours: near side and far side ---------- */
-const KGI: Tones = { lo: '#a8977a', mid: '#eadfc6', hi: '#fffaec' },
-  KGIF: Tones = { lo: '#85765c', mid: '#c3b496', hi: '#dccfb2' };
-const KSK: Tones = { lo: '#91543a', mid: '#cb8a5f', hi: '#efba8d' },
-  KSKF: Tones = { lo: '#794530', mid: '#ab7049', hi: '#c98f64' };
+const KGI: Tones = { lo: '#a8977a', mid: '#eadfc6', hi: '#fffaec' };
+const KGIF: Tones = { lo: '#85765c', mid: '#c3b496', hi: '#dccfb2' };
+const KSK: Tones = { lo: '#91543a', mid: '#cb8a5f', hi: '#efba8d' };
+const KSKF: Tones = { lo: '#794530', mid: '#ab7049', hi: '#c98f64' };
 
 /* ---------- Measurements, poses and moves ---------- */
 const KB: Body = {
@@ -547,9 +547,9 @@ const HIT_AT: Record<string, ['nw' | 'fw' | 'na' | 'fa', number, number]> = {
 /* ---------- Introduction ---------- */
 /* Steps into the light, the feet do not slide */
 function walkPose(u: number): Pose {
-  const n = gait(u),
-    f = gait(u + 0.5),
-    c = cos(TAU * u);
+  const n = gait(u);
+  const f = gait(u + 0.5);
+  const c = cos(TAU * u);
   return KP({
     px: 0,
     py: -271 - 3 * cos(2 * TAU * (u - 0.3)),
@@ -637,14 +637,14 @@ export class Kuroda extends Rival {
   /* ---------- Body parts. The torso uses RaitoZ's widths, like the sample. ---------- */
   private torso(s: Solved) {
     const g = this.g;
-    const { yaw, hyaw } = s.p,
-      T = B.torso + s.b * 2,
-      C = B.chest;
+    const { yaw, hyaw } = s.p;
+    const T = B.torso + s.b * 2;
+    const C = B.chest;
     const wd = (w: number, d: number, y: number) => Math.hypot(w * cos(y), d * sin(y));
-    const ch = wd(B.sw + 8, B.sd + 4, yaw) * (1 + s.b * 0.018),
-      wa = wd(53, 44, lerp(yaw, hyaw, 0.5));
-    const fx = sin(yaw) * 0.72 * ch,
-      wx = sin(hyaw) * 0.62 * wa; // centre line of chest and waist
+    const ch = wd(B.sw + 8, B.sd + 4, yaw) * (1 + s.b * 0.018);
+    const wa = wd(53, 44, lerp(yaw, hyaw, 0.5));
+    const fx = sin(yaw) * 0.72 * ch;
+    const wx = sin(hyaw) * 0.62 * wa; // centre line of chest and waist
     this.at(s.pel, s.ln, () => {
       // rib cage
       const t = new Path2D();
@@ -655,9 +655,9 @@ export class Kuroda extends Rival {
       t.quadraticCurveTo(ch * 0.8, -C - 16, ch, -C + 6);
       t.bezierCurveTo(ch + 2, -80, wa + 4, -60, wa, -20);
       t.closePath();
-      const q = pt(s.ns.x - s.pel.x, s.ns.y - s.pel.y),
-        S = pt(q.x * cos(s.ln) + q.y * sin(s.ln), q.y * cos(s.ln) - q.x * sin(s.ln)),
-        yoke = new Path2D(); // the shoulder slopes from the collar into the sleeve
+      const q = pt(s.ns.x - s.pel.x, s.ns.y - s.pel.y);
+      const S = pt(q.x * cos(s.ln) + q.y * sin(s.ln), q.y * cos(s.ln) - q.x * sin(s.ln));
+      const yoke = new Path2D(); // the shoulder slopes from the collar into the sleeve
       cap(t, pt(0, -T + 6), 17, S, 36);
       this.chest = new Path2D(t);
       cap(yoke, pt(4, -T + 2), 16, pt(S.x + 5, S.y - 6), 30);
@@ -683,8 +683,8 @@ export class Kuroda extends Rival {
         this.line(INK, 2.4, [wa - 4, -34], [wa * 0.7, -44, wa * 0.62, -58]);
       });
       // the neck stays inside the collar: back collar, neck, chest skin, lapels on top
-      const nx = fx * 0.35,
-        top = -T - 15;
+      const nx = fx * 0.35;
+      const top = -T - 15;
       const lap = (a: [number, number], b: [number, number], c: [number, number], d?: number) => {
         g.lineCap = 'round';
         for (const [col, w] of [
@@ -701,17 +701,17 @@ export class Kuroda extends Rival {
         if (d) this.line(KGI.lo, 2, [a[0] + d, a[1]], [b[0] + d, b[1], c[0] + d, c[1]]);
       };
       if (yaw <= 1.85) lap([nx - 21, top], [nx, top - 16], [nx + 23, top]);
-      const hx = s.head.x - s.pel.x,
-        hy = s.head.y - s.pel.y,
-        c = cos(s.ln),
-        n = sin(s.ln); // head in torso coordinates
-      const r = s.ha - s.ln,
-        Q = (x: number, y: number): [number, number] => [
-          hx * c + hy * n + x * cos(r) - y * sin(r),
-          hy * c - hx * n + x * sin(r) + y * cos(r),
-        ],
-        nb = yaw > 1.85 ? lerp(nx, hx * c + hy * n, 0.5) : nx,
-        nk = new Path2D(); // the neck starts at the nape and stays inside the collar
+      const hx = s.head.x - s.pel.x;
+      const hy = s.head.y - s.pel.y;
+      const c = cos(s.ln);
+      const n = sin(s.ln); // head in torso coordinates
+      const r = s.ha - s.ln;
+      const Q = (x: number, y: number): [number, number] => [
+        hx * c + hy * n + x * cos(r) - y * sin(r),
+        hy * c - hx * n + x * sin(r) + y * cos(r),
+      ];
+      const nb = yaw > 1.85 ? lerp(nx, hx * c + hy * n, 0.5) : nx;
+      const nk = new Path2D(); // the neck starts at the nape and stays inside the collar
       nk.moveTo(...Q(-24, -34));
       nk.quadraticCurveTo(...Q(-22, -14), nb - 19, -T + 4);
       nk.lineTo(nb + 20, -T + 4);
@@ -756,8 +756,8 @@ export class Kuroda extends Rival {
   /* Belt knot and ends */
   private knot(s: Solved) {
     // belt knot and ends
-    const v = s.p.px * 0.004,
-      w = sin(s.time * 3.1);
+    const v = s.p.px * 0.004;
+    const w = sin(s.time * 3.1);
     this.at(s.knot, 0, () => {
       for (const [d, l, k] of [
         [-0.22, 78, 1],
@@ -793,16 +793,16 @@ export class Kuroda extends Rival {
     const g = this.g; // side profile for the side kick
     this.at(s.head, s.ha, () => {
       const F = (c: string, d: string) => {
-          g.fillStyle = c;
-          g.fill(new Path2D(d));
-        },
-        L = (c: string, w: number, d: string) => {
-          g.strokeStyle = c;
-          g.lineWidth = w;
-          g.lineCap = 'round';
-          g.stroke(new Path2D(d));
-        },
-        HA = { lo: '#4f4d52', mid: '#8b888c', hi: '#c9c6c4' };
+        g.fillStyle = c;
+        g.fill(new Path2D(d));
+      };
+      const L = (c: string, w: number, d: string) => {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.stroke(new Path2D(d));
+      };
+      const HA = { lo: '#4f4d52', mid: '#8b888c', hi: '#c9c6c4' };
       this.shape(
         new Path2D(
           'M31,-76 C36,-68 37,-61 36,-54 C36,-50 33,-48 34,-45 C37,-41 44,-36 47,-31 C48,-27 43,-26 38,-26 C41,-24 43,-21 42,-18 C41,-15 41,-12 41,-8 C41,0 38,10 29,13 C18,14 6,6 -3,-4 C-7,-9 -9,-14 -10,-19 L-27,-26 C-37,-40 -40,-56 -38,-68 C-34,-102 16,-112 31,-76 Z',
@@ -869,26 +869,26 @@ export class Kuroda extends Rival {
   }
 
   private head(s: Solved) {
-    const g = this.g,
-      pain = this.pain;
+    const g = this.g;
+    const pain = this.pain;
     if (s.p.yaw > 1.3 && this.move === 'yoko') {
       this.profile(s);
       return;
     } // the head turns before the body
     this.at(s.head, s.ha, () => {
       const F = (c: string, d: string) => {
-          g.fillStyle = c;
-          g.fill(new Path2D(d));
-        },
-        L = (c: string, w: number, d: string) => {
-          g.strokeStyle = c;
-          g.lineWidth = w;
-          g.lineCap = 'round';
-          g.stroke(new Path2D(d));
-        };
-      const BR = '#7b3f29',
-        W2 = '#9f6142',
-        HA = { lo: '#4f4d52', mid: '#8b888c', hi: '#c9c6c4' };
+        g.fillStyle = c;
+        g.fill(new Path2D(d));
+      };
+      const L = (c: string, w: number, d: string) => {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.stroke(new Path2D(d));
+      };
+      const BR = '#7b3f29';
+      const W2 = '#9f6142';
+      const HA = { lo: '#4f4d52', mid: '#8b888c', hi: '#c9c6c4' };
       // head as one shape: bald top, wide jaw
       this.shape(
         new Path2D(
@@ -1071,10 +1071,10 @@ export class Kuroda extends Rival {
     g.restore();
     if (s.p.ga < -1.7 && s.p.kw > 0.6) {
       // when bent, the fist and forearm stay on top of the upper arm
-      const e = s.fe,
-        w = s.fw,
-        d = Math.atan2(w.y - e.y, w.x - e.x),
-        u = mix(e, w, 0.42);
+      const e = s.fe;
+      const w = s.fw;
+      const d = Math.atan2(w.y - e.y, w.x - e.x);
+      const u = mix(e, w, 0.42);
       this.limb(
         [
           [u, 21],
@@ -1098,32 +1098,32 @@ export class Kuroda extends Rival {
   /* Sleeve and shoulder are the same cloth: removes the outline around the shoulder and keeps only a short armpit fold */
   private join(s: Solved) {
     const g = this.g;
-    const S = s.ns,
-      an = Math.atan2(s.ne.y - S.y, s.ne.x - S.x),
-      R = 36,
-      low = pt(s.pel.x + sin(s.ln) * 55, s.pel.y - cos(s.ln) * 55),
-      H = pt(s.head.x + 6, s.head.y - 34);
-    const P1 = (a: number) => pt(S.x + cos(a) * R, S.y + sin(a) * R),
-      d = (q: Pt) => Math.hypot(q.x - low.x, q.y - low.y),
-      k = d(P1(an + 1.5)) < d(P1(an - 1.5)) ? 1 : -1; // which end is at the armpit
-    const m = new DOMMatrix().translate(s.pel.x, s.pel.y).rotate((s.ln * 180) / Math.PI),
-      c = new Path2D();
+    const S = s.ns;
+    const an = Math.atan2(s.ne.y - S.y, s.ne.x - S.x);
+    const R = 36;
+    const low = pt(s.pel.x + sin(s.ln) * 55, s.pel.y - cos(s.ln) * 55);
+    const H = pt(s.head.x + 6, s.head.y - 34);
+    const P1 = (a: number) => pt(S.x + cos(a) * R, S.y + sin(a) * R);
+    const d = (q: Pt) => Math.hypot(q.x - low.x, q.y - low.y);
+    const k = d(P1(an + 1.5)) < d(P1(an - 1.5)) ? 1 : -1; // which end is at the armpit
+    const m = new DOMMatrix().translate(s.pel.x, s.pel.y).rotate((s.ln * 180) / Math.PI);
+    const c = new Path2D();
     c.addPath(this.chest, m);
     g.save();
     g.clip(c);
     g.fillStyle = KGI.mid;
     for (let i = 0; i <= 40; i++) {
-      const a = an + k * (2.25 + (i / 40) * 2.6),
-        q = P1(a);
+      const a = an + k * (2.25 + (i / 40) * 2.6);
+      const q = P1(a);
       if (Math.hypot(q.x - H.x, q.y - H.y) < 56) continue;
       g.beginPath();
       g.arc(q.x - cos(a) * 3, q.y - sin(a) * 3, 9, 0, TAU);
       g.fill();
     }
-    const z = an + k * 2,
-      u = mix(s.ne, s.nw, 0.42),
-      v = new Path2D(),
-      dw = Math.atan2(s.nw.y - s.ne.y, s.nw.x - s.ne.x);
+    const z = an + k * 2;
+    const u = mix(s.ne, s.nw, 0.42);
+    const v = new Path2D();
+    const dw = Math.atan2(s.nw.y - s.ne.y, s.nw.x - s.ne.x);
     g.fillStyle = INK;
     g.beginPath();
     g.arc(S.x + cos(z) * 37.7, S.y + sin(z) * 37.7, 1.8, 0, TAU);
@@ -1139,14 +1139,14 @@ export class Kuroda extends Rival {
       [0.86, 0.2, -0.24, KGI.mid],
       [0.2, 0.5, -0.56, KGI.hi],
     ] as const) {
-      const w = new Path2D(),
-        n = (
-          [
-            [S, 36],
-            [s.ne, 31],
-            [u, 33],
-          ] as [Pt, number][]
-        ).map(([a, b]): [Pt, number] => [pt(a.x + b * ox, a.y + b * oy), b * f]);
+      const w = new Path2D();
+      const n = (
+        [
+          [S, 36],
+          [s.ne, 31],
+          [u, 33],
+        ] as [Pt, number][]
+      ).map(([a, b]): [Pt, number] => [pt(a.x + b * ox, a.y + b * oy), b * f]);
       for (const i of [0, 1]) cap(w, n[i][0], n[i][1], n[i + 1][0], n[i + 1][1]);
       g.fillStyle = col;
       g.fill(w);
@@ -1157,8 +1157,8 @@ export class Kuroda extends Rival {
   }
 
   private kickLeg(h: Pt, k: Pt, a: Pt, c: Tones, sk: Tones) {
-    const d = Math.atan2(a.y - k.y, a.x - k.x),
-      hem = mix(k, a, 0.87);
+    const d = Math.atan2(a.y - k.y, a.x - k.x);
+    const hem = mix(k, a, 0.87);
     this.limb(
       [
         [mix(k, a, 0.6), 12],
@@ -1183,8 +1183,8 @@ export class Kuroda extends Rival {
   /* nk = the sleeve starts from the collar, ura = fist turned for the backfist */
   private arm(s: Pt, e: Pt, w: Pt, c: Tones, sk: Tones, far: boolean, open: boolean, nk?: Pt, ura?: boolean) {
     // short wide sleeves, bare forearm
-    const d = Math.atan2(w.y - e.y, w.x - e.x),
-      cuff = mix(e, w, 0.42);
+    const d = Math.atan2(w.y - e.y, w.x - e.x);
+    const cuff = mix(e, w, 0.42);
     this.limb(
       [
         [e, 23],
@@ -1202,17 +1202,17 @@ export class Kuroda extends Rival {
   /* Motion lines: knife hand, backfist, axe kick and sweep */
   drawTrail(g: Ctx, s: Solved) {
     // motion lines: knife hand and sweep
-    const m = this.move,
-      t = this.mt;
+    const m = this.move;
+    const t = this.mt;
     let q: Path2D;
     const arc = (c: Pt, F: Pt, ry: number, len: number, t0: number) => {
       const k = (t - t0) / 0.24;
       if (k < 0 || k > 1) return;
-      const x = F.x - c.x,
-        y = F.y - c.y,
-        R = Math.hypot(x, y) + 26,
-        a = Math.atan2(y, x),
-        b = len * (1 - k * 0.7);
+      const x = F.x - c.x;
+      const y = F.y - c.y;
+      const R = Math.hypot(x, y) + 26;
+      const a = Math.atan2(y, x);
+      const b = len * (1 - k * 0.7);
       q = new Path2D();
       q.ellipse(c.x, c.y, R, R * ry, a, 0.04, b);
       q.ellipse(c.x, c.y, R - 26, R * ry - 16, a, b, 0.04, true);
@@ -1224,10 +1224,10 @@ export class Kuroda extends Rival {
     };
     if (m === 'shuto') arc(s.ns, pt(s.nw.x + 26, s.nw.y), 0.34, 1.5, 0.22);
     if (m === 'ura' && t > 0.25 && t < 0.46) {
-      const k = (t - 0.25) / 0.21,
-        R = s.fe,
-        b = s.p.ga - 0.15,
-        a = Math.max(-2.9, b - 1.9 * (1 - k * 0.6));
+      const k = (t - 0.25) / 0.21;
+      const R = s.fe;
+      const b = s.p.ga - 0.15;
+      const a = Math.max(-2.9, b - 1.9 * (1 - k * 0.6));
       q = new Path2D();
       if (b - a > 0.25) {
         q.arc(R.x, R.y, 122, a, b);
@@ -1240,11 +1240,11 @@ export class Kuroda extends Rival {
       g.globalAlpha = 1;
     }
     if (m === 'kirves' && t > 0.7 && t < 1) {
-      const k = (t - 0.7) / 0.3,
-        c = s.fh,
-        a = Math.atan2(s.fa.y - c.y, s.fa.x - c.x),
-        R = Math.hypot(s.fa.x - c.x, s.fa.y - c.y) + 18,
-        e = Math.max(-1.25, a - 1);
+      const k = (t - 0.7) / 0.3;
+      const c = s.fh;
+      const a = Math.atan2(s.fa.y - c.y, s.fa.x - c.x);
+      const R = Math.hypot(s.fa.x - c.x, s.fa.y - c.y) + 18;
+      const e = Math.max(-1.25, a - 1);
       q = new Path2D();
       if (a - e > 0.05) {
         q.arc(c.x, c.y, R, a - 0.05, e, true);

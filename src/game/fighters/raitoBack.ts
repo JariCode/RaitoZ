@@ -3,8 +3,8 @@ import { INK, TAU, both, clamp, curve, lerp, mix, pt, seg } from './Fighter';
 import type { Pen, Pt } from './Fighter';
 import { GI, GIFAR, RED, SKINFAR, WHITE, WHITELO } from './Raito';
 
-const sin = Math.sin,
-  cos = Math.cos;
+const sin = Math.sin;
+const cos = Math.cos;
 
 function footBack(pen: Pen, a: Pt, s: number, l: number) {
   const g = pen.g; // l = how far the heel is off the floor
@@ -44,10 +44,10 @@ function footBack(pen: Pen, a: Pt, s: number, l: number) {
   pen.line(c.lo, 1.5, [-7, 19], [0, 22, 7, 19]);
   if (l > 0.06) {
     // heel up: the sole is visible and the toes are lowest
-    const t = 26 - 20 * l,
-      h = 54 * l,
-      y = (k: number) => t + h * k,
-      w = 0.8 + 0.2 * l;
+    const t = 26 - 20 * l;
+    const h = 54 * l;
+    const y = (k: number) => t + h * k;
+    const w = 0.8 + 0.2 * l;
     for (const [x, q, z] of [
       [16, 3.6, -4],
       [10.5, 4, -2],
@@ -111,8 +111,8 @@ function handBack(pen: Pen, q: Pt, a: number, s: number) {
 export function gait(u: number) {
   u = ((u % 1) + 1) % 1;
   if (u < 0.6) {
-    const v = u / 0.6,
-      e = seg(v, 0.62, 1);
+    const v = u / 0.6;
+    const e = seg(v, 0.62, 1);
     return { d: 1 - 2 * v, h: 24 * e, l: 0.7 * e };
   }
   const v = (u - 0.6) / 0.4;
@@ -126,20 +126,20 @@ export function gait(u: number) {
 /* walk = 0 standing, 1 walking */
 export function backView(pen: Pen, t: number, walk: number) {
   const g = pen.g;
-  const ph = t / 1.08,
-    c2 = cos(TAU * (ph - 0.05)),
-    y = (v: number) => v + walk * (3 - 5 * cos(2 * TAU * (ph - 0.3))),
-    sway = walk * -4 * cos(TAU * (ph - 0.3));
+  const ph = t / 1.08;
+  const c2 = cos(TAU * (ph - 0.05));
+  const y = (v: number) => v + walk * (3 - 5 * cos(2 * TAU * (ph - 0.3)));
+  const sway = walk * -4 * cos(TAU * (ph - 0.3));
   const legs = [-1, 1].map((s) => ({ s, ...gait(ph + (s > 0 ? 0.5 : 0)) })).sort((a, b) => b.d - a.d); // the leg in front is drawn first
   for (const q of legs) {
-    const s = q.s,
-      l = walk * q.l,
-      h = walk * q.h,
-      d = walk * q.d,
-      sw = walk * (q.h > 1 && q.d > -1 ? sin(Math.PI * clamp((q.d + 1) / 2)) : 0),
-      a = pt(s * lerp(29, 24, walk) + sway * 0.4, -26 - d * 11 - h),
-      n = pt(s * lerp(30, 26, walk) + sway * 0.7, y(-136) - sw * 9 - d * 4),
-      hp = pt(s * 25 + sway, y(-246) + (sw > 0 ? sw * 4 : 0));
+    const s = q.s;
+    const l = walk * q.l;
+    const h = walk * q.h;
+    const d = walk * q.d;
+    const sw = walk * (q.h > 1 && q.d > -1 ? sin(Math.PI * clamp((q.d + 1) / 2)) : 0);
+    const a = pt(s * lerp(29, 24, walk) + sway * 0.4, -26 - d * 11 - h);
+    const n = pt(s * lerp(30, 26, walk) + sway * 0.7, y(-136) - sw * 9 - d * 4);
+    const hp = pt(s * 25 + sway, y(-246) + (sw > 0 ? sw * 4 : 0));
     footBack(pen, a, s, l);
     pen.limb(
       [
@@ -153,11 +153,11 @@ export function backView(pen: Pen, t: number, walk: number) {
   }
   // the arms swing opposite to the legs: z = 1 in front, -1 behind
   const armAt = (s: number) => {
-    const z = walk * c2 * (s > 0 ? 1 : -1),
-      sh = pt(s * 59 + sway * 0.5, y(-398)),
-      e = pt(s * (85 + (z < 0 ? -5 * z : -2 * z)) + sway * 0.5, y(-310 - 8 * Math.abs(z))),
-      hd = pt(s * (z > 0 ? 84 - 13 * z : 84 - 5 * z) + sway * 0.5, y(-242 - (z > 0 ? 24 * z : -3 * z))),
-      an = Math.atan2(hd.y - e.y, hd.x - e.x);
+    const z = walk * c2 * (s > 0 ? 1 : -1);
+    const sh = pt(s * 59 + sway * 0.5, y(-398));
+    const e = pt(s * (85 + (z < 0 ? -5 * z : -2 * z)) + sway * 0.5, y(-310 - 8 * Math.abs(z)));
+    const hd = pt(s * (z > 0 ? 84 - 13 * z : 84 - 5 * z) + sway * 0.5, y(-242 - (z > 0 ? 24 * z : -3 * z)));
+    const an = Math.atan2(hd.y - e.y, hd.x - e.x);
     pen.limb(
       [
         [e, 15],

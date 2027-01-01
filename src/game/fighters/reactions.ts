@@ -7,9 +7,9 @@ import type { Grip, Hurt } from './raitoMoves';
 export type Held = `held-${Grip}`;
 type Reaction = Hurt | Held;
 
-const LEGS = 284,
-  SHOULDER = 54,
-  YAW = 1.02; // leg length, shoulder width and turn of the body the holds are drawn for
+const LEGS = 284;
+const SHOULDER = 54;
+const YAW = 1.02; // leg length, shoulder width and turn of the body the holds are drawn for
 /* Taps the mat or the arm to give up */
 const TAP = (a: Pose, b: Pose, n: number, d: number) =>
   Array.from({ length: n }, (): Keyframe[] => [
@@ -110,11 +110,11 @@ export function reactions(body: Body, stance: Pose, gap: number): Record<Reactio
     f: [number, number],
     q: Partial<Pose> = {},
   ): Pose => {
-    const px = gap / 2 - X,
-      y = !q.rot && py < -200 ? py + n[1] * (1 - k) : py;
+    const px = gap / 2 - X;
+    const y = !q.rot && py < -200 ? py + n[1] * (1 - k) : py;
     // hands are measured from the shoulders, so they stay in front of wide ones too
-    const o = { ...stance, ...q },
-      wide = body.sw * Math.cos(o.yaw) - SHOULDER * Math.cos(q.yaw ?? YAW);
+    const o = { ...stance, ...q };
+    const wide = body.sw * Math.cos(o.yaw) - SHOULDER * Math.cos(q.yaw ?? YAW);
     return {
       ...o,
       nhx: o.nhx - wide,

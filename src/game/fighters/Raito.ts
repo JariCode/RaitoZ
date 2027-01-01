@@ -38,8 +38,8 @@ import { RAITO_HELD } from './opponents/karhuHolds';
 export { B, P, STANCE } from './raitoMoves';
 export type { RaitoMove } from './raitoMoves';
 
-const sin = Math.sin,
-  cos = Math.cos;
+const sin = Math.sin;
+const cos = Math.cos;
 
 /* ---------- Colours ---------- */
 export const GI: Tones = { lo: '#12121a', mid: '#23242f', hi: '#4b4e62' }; // black gi
@@ -47,16 +47,16 @@ export const GIFAR: Tones = { lo: '#0d0d13', mid: '#181921', hi: '#33353f' }; //
 export const SKIN: Tones = { lo: '#a5603f', mid: '#d9935f', hi: '#f6c48d' };
 export const SKINFAR: Tones = { lo: '#8a4d35', mid: '#b87649', hi: '#d79a66' };
 export const RED = '#c9202c';
-export const REDLO = '#8c1320',
-  WHITE = '#f8f0e2',
-  WHITELO = '#c9b8a6';
+export const REDLO = '#8c1320';
+export const WHITE = '#f8f0e2';
+export const WHITELO = '#c9b8a6';
 
 /* Position of the headband knot behind the head */
 export const tieAt = (s: Solved) => {
-  const x = -40,
-    y = -61,
-    c = cos(s.ha),
-    n = sin(s.ha);
+  const x = -40;
+  const y = -61;
+  const c = cos(s.ha);
+  const n = sin(s.ha);
   return pt(s.head.x + x * c - y * n, s.head.y + x * n + y * c);
 };
 
@@ -169,25 +169,25 @@ export class Raito extends Fighter<RaitoMove> {
     const h = this.move ? HITS[this.move] : null;
     this.aim = pt(0, 0);
     if (!h || !this.target) return;
-    const q = this.target[h.to],
-      [x, y] = AIMED[h.to];
+    const q = this.target[h.to];
+    const [x, y] = AIMED[h.to];
     if (q.x - x <= REACH_EXTRA) this.aim = pt(q.x - x, q.y - y);
   }
 
   private aimed(p: Pose): Pose {
-    const h = this.move ? HITS[this.move] : null,
-      k = h ? seg(this.mt, 0, h.at) * (1 - seg(this.mt, h.at + 0.14, this.length(this.move!) - 0.1)) : 0;
+    const h = this.move ? HITS[this.move] : null;
+    const k = h ? seg(this.mt, 0, h.at) * (1 - seg(this.mt, h.at + 0.14, this.length(this.move!) - 0.1)) : 0;
     if (!h || !k) return p;
     let x = this.aim.x * k;
-    const y = this.aim.y * k,
-      o = { ...p };
+    const y = this.aim.y * k;
+    const o = { ...p };
     if (this.move === 'punch') o.nhy += y;
     else if (this.move === 'hook') o.ey += y;
     else if (this.move === 'round') {
       // the leg stays straight, only its angle changes
-      const l = B.thigh + B.shin,
-        a = 0.56,
-        b = Math.asin(clamp(sin(a) - y / l, -0.9, 0.9));
+      const l = B.thigh + B.shin;
+      const a = 0.56;
+      const b = Math.asin(clamp(sin(a) - y / l, -0.9, 0.9));
       o.te += b - a;
       o.se += b - a;
       x += (cos(a) - cos(b)) * l;
@@ -212,19 +212,19 @@ export class Raito extends Fighter<RaitoMove> {
         }
     }
     if (this.held) return blend(this.caught, p, both(clamp((this.mt - this.caughtAt) / 0.14)));
-    const { go } = this,
-      air = this.move === 'leap' && this.mt > TAKE_OFF && this.mt < LANDING,
-      walking = !this.move && !go.down && !go.guard && this.low < 0.3;
+    const { go } = this;
+    const air = this.move === 'leap' && this.mt > TAKE_OFF && this.mt < LANDING;
+    const walking = !this.move && !go.down && !go.guard && this.low < 0.3;
     this.low = clamp(this.low + (go.down && !this.move ? dt : -dt) / 0.11);
     this.shield = clamp(this.shield + (go.guard && !this.move ? dt : -dt) / 0.09);
     this.cover = this.shield
       ? blend(this.cover, GUARDS[this.threat], Math.min(1, dt * 20))
       : GUARDS[this.threat];
     // a started step is finished before stopping, so the feet do not slide
-    const finishing = walking && !go.x && this.step > 0,
-      dir = finishing ? this.heading : walking || air ? go.x : 0;
-    const x = clamp(this.x + dir * dt * (air ? AIR : dir > 0 ? FORWARD : BACK), ...this.room),
-      d = x - this.x;
+    const finishing = walking && !go.x && this.step > 0;
+    const dir = finishing ? this.heading : walking || air ? go.x : 0;
+    const x = clamp(this.x + dir * dt * (air ? AIR : dir > 0 ? FORWARD : BACK), ...this.room);
+    const d = x - this.x;
     this.x = x;
     if (walking && d) {
       const s = this.step + d;
@@ -253,15 +253,15 @@ export class Raito extends Fighter<RaitoMove> {
   hitPoint(s: Solved) {
     const h = this.move ? HITS[this.move] : null;
     if (!h) return pt(s.nw.x + 40, s.nw.y - 4);
-    const q = s[h.part],
-      [x, y] = h.from;
+    const q = s[h.part];
+    const [x, y] = h.from;
     return pt(q.x + x, q.y + y);
   }
 
   protected cloth(s: Solved, time: number, h: number) {
-    const tie = tieAt(s),
-      kn = s.knot,
-      carry = this.move === 'leap' ? 0.95 : 0.7; // no tangles in a jump
+    const tie = tieAt(s);
+    const kn = s.knot;
+    const carry = this.move === 'leap' ? 0.95 : 0.7; // no tangles in a jump
     this.belt.forEach((c, i) => {
       simulate(c, kn.x + (i ? 5 : -5), kn.y + 6, time, h, i ? 70 : -110, 0, i * 2, carry);
       if (this.holding) for (const q of c) if (q.y > -6) q.y = q.oy = -6;
@@ -274,15 +274,15 @@ export class Raito extends Fighter<RaitoMove> {
   /* ---------- Body parts ---------- */
   private torso(s: Solved, back: boolean) {
     const g = this.g;
-    const { yaw, hyaw } = s.p,
-      T = B.torso + s.b * 2,
-      C = B.chest;
+    const { yaw, hyaw } = s.p;
+    const T = B.torso + s.b * 2;
+    const C = B.chest;
     const wd = (w: number, d: number, y: number) => Math.hypot(w * cos(y), d * sin(y));
-    const ch = wd(B.sw + 8, B.sd + 4, yaw) * (1 + s.b * 0.018),
-      wa = wd(44, 37, lerp(yaw, hyaw, 0.5)),
-      hp = wd(52, 44, hyaw);
-    const fx = sin(yaw) * 0.72 * ch,
-      wx = sin(hyaw) * 0.62 * wa; // centre line of the chest and waist
+    const ch = wd(B.sw + 8, B.sd + 4, yaw) * (1 + s.b * 0.018);
+    const wa = wd(44, 37, lerp(yaw, hyaw, 0.5));
+    const hp = wd(52, 44, hyaw);
+    const fx = sin(yaw) * 0.72 * ch;
+    const wx = sin(hyaw) * 0.62 * wa; // centre line of the chest and waist
     this.at(s.pel, s.ln, () => {
       // chest
       const t = new Path2D();
@@ -313,8 +313,8 @@ export class Raito extends Fighter<RaitoMove> {
         this.line(INK, 2.4, [wa - 4, -34], [wa * 0.7, -44, wa * 0.62, -58]);
       });
       // the neck stays inside the collar: back collar, neck, skin in the neckline, lapels on top
-      const nx = fx * 0.35,
-        top = -T - 15;
+      const nx = fx * 0.35;
+      const top = -T - 15;
       const lap = (a: [number, number], b: [number, number], c: [number, number], d?: number) => {
         g.lineCap = 'round';
         for (const [col, w] of [
@@ -331,10 +331,10 @@ export class Raito extends Fighter<RaitoMove> {
         if (d) this.line('#62667c', 2, [a[0] + d, a[1]], [b[0] + d, b[1], c[0] + d, c[1]]);
       };
       if (!back) lap([nx - 21, top], [nx, top - 16], [nx + 23, top]);
-      const hx = s.head.x - s.pel.x,
-        hy = s.head.y - s.pel.y,
-        c = cos(s.ln),
-        n = sin(s.ln); // head in torso coordinates
+      const hx = s.head.x - s.pel.x;
+      const hy = s.head.y - s.pel.y;
+      const c = cos(s.ln);
+      const n = sin(s.ln); // head in torso coordinates
       const nb = back ? lerp(nx, hx * c + hy * n, 0.5) : nx;
       this.limb(
         [
@@ -365,10 +365,10 @@ export class Raito extends Fighter<RaitoMove> {
       this.shape(bt, { lo: WHITE }, () => {
         const n = 9;
         for (let i = 0; i < n; i++) {
-          const u = (x: number) => wx + (wa + 12) * sin(Math.max(-1.57, Math.min(1.57, x))),
-            a = (i - n / 2) * 0.42,
-            x0 = u(a),
-            x1 = u(a + 0.42);
+          const u = (x: number) => wx + (wa + 12) * sin(Math.max(-1.57, Math.min(1.57, x)));
+          const a = (i - n / 2) * 0.42;
+          const x0 = u(a);
+          const x1 = u(a + 0.42);
           if (x1 - x0 < 3) continue;
           g.fillStyle = i % 2 ? WHITE : RED;
           g.fillRect(x0, -44, x1 - x0 + 0.5, 50);
@@ -396,19 +396,19 @@ export class Raito extends Fighter<RaitoMove> {
   }
 
   private head(s: Solved) {
-    const g = this.g,
-      pain = this.hurt && this.mt < 0.36;
+    const g = this.g;
+    const pain = this.hurt && this.mt < 0.36;
     this.at(s.head, s.ha, () => {
       const F = (c: string, d: string) => {
-          g.fillStyle = c;
-          g.fill(new Path2D(d));
-        },
-        L = (c: string, w: number, d: string) => {
-          g.strokeStyle = c;
-          g.lineWidth = w;
-          g.lineCap = 'round';
-          g.stroke(new Path2D(d));
-        };
+        g.fillStyle = c;
+        g.fill(new Path2D(d));
+      };
+      const L = (c: string, w: number, d: string) => {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.stroke(new Path2D(d));
+      };
       const BR = '#6b3422'; // soft brush inside the face
       // hair: combed back, hairline under the headband
       const hair = new Path2D(
@@ -581,15 +581,15 @@ export class Raito extends Fighter<RaitoMove> {
     const g = this.g;
     this.at(s.head, s.ha, () => {
       const F = (c: string, d: string) => {
-          g.fillStyle = c;
-          g.fill(new Path2D(d));
-        },
-        L = (c: string, w: number, d: string) => {
-          g.strokeStyle = c;
-          g.lineWidth = w;
-          g.lineCap = 'round';
-          g.stroke(new Path2D(d));
-        };
+        g.fillStyle = c;
+        g.fill(new Path2D(d));
+      };
+      const L = (c: string, w: number, d: string) => {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.stroke(new Path2D(d));
+      };
       this.shape(
         new Path2D(
           'M32,-72 C36,-66 37,-60 36,-54 C36,-50 33,-48 34,-45 C37,-41 43,-36 46,-31 C47,-27 42,-26 37,-26 C37,-24 41,-22 41,-19 C41,-17 38,-16 37,-15 C40,-14 40,-10 37,-8 C36,-6 38,-3 38,1 C38,7 32,10 25,9 C15,8 5,3 -3,-5 C-7,-9 -9,-14 -10,-19 L-27,-27 C-36,-40 -37,-60 -32,-76 C-20,-98 20,-98 32,-72 Z',
@@ -680,9 +680,9 @@ export class Raito extends Fighter<RaitoMove> {
   /* Left hook: the forearm turns towards the viewer on the same level as the elbow */
   private hookFore(s: Solved) {
     const g = this.g;
-    const d = Math.atan2(s.fw.y - s.fe.y, s.fw.x - s.fe.x),
-      cuff = mix(s.fe, s.fw, 0.6),
-      k = 1.3 - 0.3 * Math.min(1, Math.hypot(s.fw.x - s.fe.x, s.fw.y - s.fe.y) / 80); // a shorter forearm = the fist is closer
+    const d = Math.atan2(s.fw.y - s.fe.y, s.fw.x - s.fe.x);
+    const cuff = mix(s.fe, s.fw, 0.6);
+    const k = 1.3 - 0.3 * Math.min(1, Math.hypot(s.fw.x - s.fe.x, s.fw.y - s.fe.y) / 80); // a shorter forearm = the fist is closer
     this.limb(
       [
         [s.fe, 17],
@@ -708,10 +708,10 @@ export class Raito extends Fighter<RaitoMove> {
   /* Kicking leg from behind: 'edge' = side kick with the heel, 'top' = round kick with the top of the foot. Without h only the shin is drawn. */
   private backKick(h: Pt | null, k: Pt, a: Pt, kind: 'edge' | 'top', kz = 0, az = 0) {
     const g = this.g;
-    const K = 1 + kz * 0.0012,
-      A = 1 + az * 0.0012;
-    const d = Math.atan2(a.y - k.y, a.x - k.x),
-      hem = mix(k, a, 0.87);
+    const K = 1 + kz * 0.0012;
+    const A = 1 + az * 0.0012;
+    const d = Math.atan2(a.y - k.y, a.x - k.x);
+    const hem = mix(k, a, 0.87);
     this.limb(
       [
         [mix(k, a, 0.6), 12 * A],
@@ -784,8 +784,8 @@ export class Raito extends Fighter<RaitoMove> {
       this.ribbon(this.band[1], 9, 13, [WHITELO], ['#a08e80']);
       this.ribbon(this.band[0], 10, 15, [WHITE], [WHITELO]);
     }
-    const back = s.p.bk > 0.5 && s.p.yaw > 1.85,
-      round = s.p.fk > 0.5; // back = back to the viewer
+    const back = s.p.bk > 0.5 && s.p.yaw > 1.85;
+    const round = s.p.fk > 0.5; // back = back to the viewer
     const ends = () => {
       this.ribbon(this.belt[1], 15, 17, [WHITE, RED], [WHITELO, REDLO]);
       this.ribbon(this.belt[0], 15, 18, [RED, WHITE], [REDLO, WHITELO]);
@@ -837,8 +837,8 @@ export class Raito extends Fighter<RaitoMove> {
   /* Near arm around the opponent's neck: the forearm goes behind it, the upper arm in front */
   drawForearm(g: Ctx) {
     this.g = g;
-    const s = this.pose,
-      cuff = mix(s.ne, s.nw, 0.56);
+    const s = this.pose;
+    const cuff = mix(s.ne, s.nw, 0.56);
     this.limb(
       [
         [s.ne, 17],
@@ -878,12 +878,12 @@ export class Raito extends Fighter<RaitoMove> {
       this.trail = [];
       return;
     }
-    const t = this.mt,
-      s = this.pose;
+    const t = this.mt;
+    const s = this.pose;
     if (t < 0.24) this.trail = [];
     else if (t < 0.41) this.trail.push({ x: s.na.x + 10, y: s.na.y - 4, t });
-    const q = this.trail.filter((p) => t - p.t < 0.22),
-      n = q.length;
+    const q = this.trail.filter((p) => t - p.t < 0.22);
+    const n = q.length;
     if (n < 3) return;
     for (const [c, w] of [
       [INK, 40],

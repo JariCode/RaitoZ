@@ -135,8 +135,8 @@ export abstract class Rival extends Fighter<string> {
 
   /* Leaves only what is beyond q in the direction from a to b */
   private cut(q: Pt, a: Pt, b: Pt) {
-    const g = this.g,
-      r = Math.atan2(b.y - a.y, b.x - a.x);
+    const g = this.g;
+    const r = Math.atan2(b.y - a.y, b.x - a.x);
     g.translate(q.x, q.y);
     g.rotate(r);
     g.beginPath();

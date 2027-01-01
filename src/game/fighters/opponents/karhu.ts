@@ -8,16 +8,16 @@ import { Rival } from '../Rival';
 import type { Exchange, RivalParts } from '../Rival';
 import { GAP, KARHU_HOLDS, STANCE } from './karhuHolds';
 
-const sin = Math.sin,
-  cos = Math.cos;
+const sin = Math.sin;
+const cos = Math.cos;
 
 /* ---------- Colours: near side and far side ---------- */
-const KSK: Tones = { lo: '#a3604a', mid: '#dd9d7b', hi: '#f6cba9' },
-  KSKF: Tones = { lo: '#864c3a', mid: '#bb7f61', hi: '#d9a383' };
-const SG: Tones = { lo: '#1a2a59', mid: '#2f4f9b', hi: '#6188d2' },
-  SGF: Tones = { lo: '#14204a', mid: '#253f7e', hi: '#41639f' };
-const SHOE: Tones = { lo: '#1b1b22', mid: '#35353f', hi: '#5b5b68' },
-  SHOEF: Tones = { lo: '#141419', mid: '#282830', hi: '#434350' };
+const KSK: Tones = { lo: '#a3604a', mid: '#dd9d7b', hi: '#f6cba9' };
+const KSKF: Tones = { lo: '#864c3a', mid: '#bb7f61', hi: '#d9a383' };
+const SG: Tones = { lo: '#1a2a59', mid: '#2f4f9b', hi: '#6188d2' };
+const SGF: Tones = { lo: '#14204a', mid: '#253f7e', hi: '#41639f' };
+const SHOE: Tones = { lo: '#1b1b22', mid: '#35353f', hi: '#5b5b68' };
+const SHOEF: Tones = { lo: '#141419', mid: '#282830', hi: '#434350' };
 const PAD: Tones = { lo: '#17171d', mid: '#2b2b34', hi: '#50505e' };
 
 /* ---------- Measurements, poses and moves ---------- */
@@ -252,9 +252,9 @@ const EXCHANGES: Record<string, Exchange> = {
 /* ---------- Introduction ---------- */
 /* Steps into the light, the feet do not slide */
 function walkPose(u: number): Pose {
-  const n = gait(u),
-    f = gait(u + 0.5),
-    c = cos(TAU * u);
+  const n = gait(u);
+  const f = gait(u + 0.5);
+  const c = cos(TAU * u);
   return KP({
     px: 0,
     py: -278 - 3 * cos(2 * TAU * (u - 0.3)),
@@ -418,9 +418,8 @@ export class Karhu extends Rival {
 
   /* Bare thick arm, the shoulder flows out of the torso */
   private arm(s: Pt, e: Pt, w: Pt, c: Tones, palm: boolean) {
-    // bare thick arm, shoulder flows out of the torso
-    const d = Math.atan2(w.y - e.y, w.x - e.x),
-      u = Math.atan2(e.y - s.y, e.x - s.x);
+    const d = Math.atan2(w.y - e.y, w.x - e.x);
+    const u = Math.atan2(e.y - s.y, e.x - s.x);
     this.limb(
       [
         [s, 43],
@@ -448,24 +447,24 @@ export class Karhu extends Rival {
 
   /* Removes the outline between the near shoulder and the chest */
   private join(s: Solved) {
-    const g = this.g; // removes the outline between the near shoulder and the chest
-    const S = s.ns,
-      an = Math.atan2(s.ne.y - S.y, s.ne.x - S.x),
-      R = 42,
-      low = pt(s.pel.x + sin(s.ln) * 55, s.pel.y - cos(s.ln) * 55),
-      H = pt(s.head.x + 6, s.head.y - 34);
-    const P1 = (a: number) => pt(S.x + cos(a) * R, S.y + sin(a) * R),
-      d = (q: Pt) => Math.hypot(q.x - low.x, q.y - low.y),
-      k = d(P1(an + 1.5)) < d(P1(an - 1.5)) ? 1 : -1;
-    const m = new DOMMatrix().translate(s.pel.x, s.pel.y).rotate((s.ln * 180) / Math.PI),
-      c = new Path2D();
+    const g = this.g;
+    const S = s.ns;
+    const an = Math.atan2(s.ne.y - S.y, s.ne.x - S.x);
+    const R = 42;
+    const low = pt(s.pel.x + sin(s.ln) * 55, s.pel.y - cos(s.ln) * 55);
+    const H = pt(s.head.x + 6, s.head.y - 34);
+    const P1 = (a: number) => pt(S.x + cos(a) * R, S.y + sin(a) * R);
+    const d = (q: Pt) => Math.hypot(q.x - low.x, q.y - low.y);
+    const k = d(P1(an + 1.5)) < d(P1(an - 1.5)) ? 1 : -1;
+    const m = new DOMMatrix().translate(s.pel.x, s.pel.y).rotate((s.ln * 180) / Math.PI);
+    const c = new Path2D();
     c.addPath(this.chest, m);
     g.save();
     g.clip(c);
     g.fillStyle = KSK.mid;
     for (let i = 0; i <= 40; i++) {
-      const a = an + k * (2.3 + (i / 40) * 2.5),
-        q = P1(a);
+      const a = an + k * (2.3 + (i / 40) * 2.5);
+      const q = P1(a);
       if (Math.hypot(q.x - H.x, q.y - H.y) < 60) continue;
       g.beginPath();
       g.arc(q.x - cos(a) * 2, q.y - sin(a) * 2, 8, 0, TAU);
@@ -473,8 +472,8 @@ export class Karhu extends Rival {
     }
     g.restore();
     g.save();
-    const v = new Path2D(),
-      j = mix(s.ns, s.ne, 0.3);
+    const v = new Path2D();
+    const j = mix(s.ns, s.ne, 0.3);
     cap(v, S, 43, j, 37);
     g.clip(v);
     g.fillStyle = KSK.lo;
@@ -493,7 +492,7 @@ export class Karhu extends Rival {
 
   /* Bare leg, knee pad and wrestling shoe */
   private leg(h: Pt, k: Pt, a: Pt, ang: number, len: number, c: Tones, b: Tones) {
-    const g = this.g; // bare leg, knee pad and wrestling shoe
+    const g = this.g;
     this.limb(
       [
         [h, 40],
@@ -510,9 +509,9 @@ export class Karhu extends Rival {
     });
     const d = Math.atan2(k.y - h.y, k.x - h.x);
     this.boot(a, ang, len, b);
-    const top = mix(k, a, 0.62),
-      e = Math.atan2(top.y - a.y, top.x - a.x),
-      fl = Math.sign(len || 1);
+    const top = mix(k, a, 0.62);
+    const e = Math.atan2(top.y - a.y, top.x - a.x);
+    const fl = Math.sign(len || 1);
     this.limb(
       [
         [a, 15],
@@ -538,9 +537,9 @@ export class Karhu extends Rival {
     this.at(a, e, () => {
       for (let i = 0; i < 3; i++) this.line('#e9e2d2', 2.6, [12 + i * 11, 7 + i], [15 + i * 11, 18 + i]);
     });
-    const p = new Path2D(),
-      q = mix(h, k, 0.84),
-      r = mix(k, a, 0.2);
+    const p = new Path2D();
+    const q = mix(h, k, 0.84);
+    const r = mix(k, a, 0.2);
     cap(p, q, 30, k, 28, 0);
     cap(p, k, 28, r, 28, 1);
     this.shape(p, PAD, () => {
@@ -581,10 +580,9 @@ export class Karhu extends Rival {
 
   /* Tight leg of the singlet */
   private shorts(s: Solved, h: Pt, k: Pt, c: Tones) {
-    // tight singlet leg
-    const w = pt(s.pel.x + sin(s.ln) * 18, s.pel.y - cos(s.ln) * 18),
-      e = mix(h, k, 0.5),
-      d = Math.atan2(k.y - h.y, k.x - h.x);
+    const w = pt(s.pel.x + sin(s.ln) * 18, s.pel.y - cos(s.ln) * 18);
+    const e = mix(h, k, 0.5);
+    const d = Math.atan2(k.y - h.y, k.x - h.x);
     this.limb(
       [
         [w, 42],
@@ -601,14 +599,14 @@ export class Karhu extends Rival {
 
   private torso(s: Solved) {
     const g = this.g;
-    const { yaw, hyaw } = s.p,
-      T = B.torso + s.b * 2,
-      C = B.chest,
-      wd = (w: number, d: number, y: number) => Math.hypot(w * cos(y), d * sin(y));
-    const ch = wd(108, 70, yaw) * (1 + s.b * 0.02),
-      wa = wd(60, 52, lerp(yaw, hyaw, 0.5)),
-      fx = sin(yaw) * 0.7 * ch,
-      wx = sin(hyaw) * 0.6 * wa;
+    const { yaw, hyaw } = s.p;
+    const T = B.torso + s.b * 2;
+    const C = B.chest;
+    const wd = (w: number, d: number, y: number) => Math.hypot(w * cos(y), d * sin(y));
+    const ch = wd(108, 70, yaw) * (1 + s.b * 0.02);
+    const wa = wd(60, 52, lerp(yaw, hyaw, 0.5));
+    const fx = sin(yaw) * 0.7 * ch;
+    const wx = sin(hyaw) * 0.6 * wa;
     this.at(s.pel, s.ln, () => {
       const t = new Path2D();
       t.moveTo(-wa - 2, 8);
@@ -639,8 +637,8 @@ export class Karhu extends Rival {
         this.line(KSK.lo, 3.2, [fx * 0.9, -104], [lerp(fx, ch, 0.5), -88, ch * 0.97, -112]);
         this.line(KSK.lo, 3.2, [fx * 0.9, -104], [lerp(fx, -ch, 0.4), -86, -ch * 0.8, -110]); // chest muscles
         // singlet: deep neckline, straps and wide arm holes
-        const sg = new Path2D(),
-          n = fx * 0.35;
+        const sg = new Path2D();
+        const n = fx * 0.35;
         sg.moveTo(-wa - 30, 20);
         sg.lineTo(-ch - 10, -70);
         sg.quadraticCurveTo(-ch * 0.72, -96, -ch * 0.52, -T - 8);
@@ -682,25 +680,25 @@ export class Karhu extends Rival {
       this.poly(SG.mid, [-wa * 0.5, -2], [wa - 3, -2], [wa - 3, 16], [-wa * 0.5, 16]);
       this.poly(SG.lo, [-wa + 5, -2], [-wa * 0.5 + 1, -2], [-wa * 0.5 + 1, 16], [-wa + 5, 16]); // one-piece singlet: no edge at the hips
       // neck: wide and short, flows into the shoulders
-      const hx = s.head.x - s.pel.x,
-        hy = s.head.y - s.pel.y,
-        c = cos(s.ln),
-        n = sin(s.ln),
-        nx = fx * 0.3,
-        hp = pt(hx * c + hy * n - 4, hy * c - hx * n - 14);
-      const bx = nx - ch * 0.56,
-        by = -T - 7,
-        fx2 = nx + ch * 0.36 + 10,
-        fy = -T - 7,
-        Q = (x: number, y: number): [number, number] => {
-          const r = s.ha - s.ln,
-            c = cos(r),
-            n = sin(r);
-          return [hp.x + 4 + x * c - y * n, hp.y + 14 + x * n + y * c];
-        },
-        up = Q(-33, -34),
-        hb = Q(-33, -12),
-        hf: [number, number] = [hp.x + 22, hp.y + 8];
+      const hx = s.head.x - s.pel.x;
+      const hy = s.head.y - s.pel.y;
+      const c = cos(s.ln);
+      const n = sin(s.ln);
+      const nx = fx * 0.3;
+      const hp = pt(hx * c + hy * n - 4, hy * c - hx * n - 14);
+      const bx = nx - ch * 0.56;
+      const by = -T - 7;
+      const fx2 = nx + ch * 0.36 + 10;
+      const fy = -T - 7;
+      const Q = (x: number, y: number): [number, number] => {
+        const r = s.ha - s.ln;
+        const c = cos(r);
+        const n = sin(r);
+        return [hp.x + 4 + x * c - y * n, hp.y + 14 + x * n + y * c];
+      };
+      const up = Q(-33, -34);
+      const hb = Q(-33, -12);
+      const hf: [number, number] = [hp.x + 22, hp.y + 8];
       const nk = new Path2D();
       nk.moveTo(bx, by);
       nk.quadraticCurveTo(hb[0] - 2, -T - 20, hb[0], hb[1]);
@@ -737,23 +735,23 @@ export class Karhu extends Rival {
   }
 
   private head(s: Solved) {
-    const g = this.g,
-      pain = this.pain;
+    const g = this.g;
+    const pain = this.pain;
     const roar = s.p.roar > 0.5;
     this.at(s.head, s.ha, () => {
       const F = (c: string, d: string) => {
-          g.fillStyle = c;
-          g.fill(new Path2D(d));
-        },
-        L = (c: string, w: number, d: string) => {
-          g.strokeStyle = c;
-          g.lineWidth = w;
-          g.lineCap = 'round';
-          g.stroke(new Path2D(d));
-        };
-      const BR = '#7a3d2a',
-        W2 = '#a9624b',
-        HR = { lo: '#6f5136', mid: '#9a7650', hi: '#c29c6e' };
+        g.fillStyle = c;
+        g.fill(new Path2D(d));
+      };
+      const L = (c: string, w: number, d: string) => {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.stroke(new Path2D(d));
+      };
+      const BR = '#7a3d2a';
+      const W2 = '#a9624b';
+      const HR = { lo: '#6f5136', mid: '#9a7650', hi: '#c29c6e' };
       g.scale(1.08, 1.06);
       // head as one shape: cropped hair, long face and a square jaw
       this.shape(
@@ -897,13 +895,13 @@ export class Karhu extends Rival {
   drawTrail(g: Ctx, s: Solved) {
     const t = this.mt;
     if (this.move !== 'swing' || t < 0.4 || t > 0.72) return;
-    const k = Math.min(1, Math.max(0, (t - 0.5) / 0.22)),
-      c = s.ns,
-      x = s.nw.x - c.x,
-      y = s.nw.y - c.y,
-      R = Math.hypot(x, y) + 30,
-      a = Math.atan2(y, x),
-      q = new Path2D();
+    const k = Math.min(1, Math.max(0, (t - 0.5) / 0.22));
+    const c = s.ns;
+    const x = s.nw.x - c.x;
+    const y = s.nw.y - c.y;
+    const R = Math.hypot(x, y) + 30;
+    const a = Math.atan2(y, x);
+    const q = new Path2D();
     q.ellipse(c.x, c.y, R, R * 0.3, a, 0.05, 1.5 * (1 - k * 0.6));
     q.ellipse(c.x, c.y, R - 28, Math.max(2, R * 0.3 - 18), a, 1.5 * (1 - k * 0.6), 0.05, true);
     q.closePath();

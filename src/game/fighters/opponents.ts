@@ -9,8 +9,8 @@ import { RautaRane } from './opponents/rautaRane';
 import type { Rival } from './Rival';
 import { radial } from '../arena';
 
-const sin = Math.sin,
-  cos = Math.cos;
+const sin = Math.sin;
+const cos = Math.cos;
 
 export interface Opponent {
   name: string;
@@ -174,10 +174,10 @@ export const OPPONENTS: Opponent[] = [
 ];
 
 function figure(k: Ctx, f: Opponent) {
-  const s = solve(B, P(f.p), 0),
-    b = f.bulk || 1,
-    q = new Path2D(),
-    c = (a: Pt, ra: number, z: Pt, rz: number, fl?: number) => cap(q, a, ra, z, rz, fl);
+  const s = solve(B, P(f.p), 0);
+  const b = f.bulk || 1;
+  const q = new Path2D();
+  const c = (a: Pt, ra: number, z: Pt, rz: number, fl?: number) => cap(q, a, ra, z, rz, fl);
   const up = (v: number, w = 0) =>
     pt(s.pel.x + sin(s.ln) * v + cos(s.ln) * w, s.pel.y - cos(s.ln) * v + sin(s.ln) * w);
   c(up(0), 38 * b, up(118), 48 * b);
@@ -212,16 +212,16 @@ function figure(k: Ctx, f: Opponent) {
       c(h, 25 * b, e, 19 * b);
       c(e, 19 * b, w, 13 * b);
     }
-    const d = Math.atan2(w.y - e.y, w.x - e.x),
-      o = (l: number, a: number) => pt(w.x + cos(d + a) * l, w.y + sin(d + a) * l);
+    const d = Math.atan2(w.y - e.y, w.x - e.x);
+    const o = (l: number, a: number) => pt(w.x + cos(d + a) * l, w.y + sin(d + a) * l);
     if (f.glove) c(o(4, 0), 20, o(24, 0), 31);
     else if (f.open) {
       c(w, 13, o(18, 0), 14);
       for (const a of [-0.55, -0.2, 0.15, 0.5]) c(o(16, a), 6, o(42, a * 0.8), 5);
     } else c(o(4, 0), 15, o(18, 0), 18);
   }
-  const hd = new Path2D(),
-    m = new DOMMatrix().translate(s.head.x, s.head.y).rotate(s.ha * 57.3);
+  const hd = new Path2D();
+  const m = new DOMMatrix().translate(s.head.x, s.head.y).rotate(s.ha * 57.3);
   hd.addPath(
     new Path2D(
       'M-8,-4 C2,6 16,10 25,8 C33,7 36,0 36,-10 L37,-24 L43,-30 L37,-46 L38,-62 C38,-84 22,-97 2,-97 C-22,-97 -38,-80 -37,-56 C-36,-36 -24,-20 -10,-18 Z',
@@ -293,14 +293,14 @@ function figure(k: Ctx, f: Opponent) {
 
 /* Card image at the canvas's own size */
 export function drawSilhouette(c: HTMLCanvasElement, f: Opponent) {
-  const w = c.clientWidth,
-    h = c.clientHeight,
-    d = Math.min(devicePixelRatio || 1, 2);
+  const w = c.clientWidth;
+  const h = c.clientHeight;
+  const d = Math.min(devicePixelRatio || 1, 2);
   if (!w) return;
   c.width = w * d;
   c.height = h * d;
-  const k = c.getContext('2d')!,
-    u = (w * d) / 480;
+  const k = c.getContext('2d')!;
+  const u = (w * d) / 480;
   k.setTransform(u, 0, 0, u, 240 * u, 515 * u);
   const [a, b, e] = f.boss ? ['#e0473f', '#9c1a24', '#3c0a12'] : ['#e39a68', '#8f4534', '#331417'];
   k.fillStyle = e;

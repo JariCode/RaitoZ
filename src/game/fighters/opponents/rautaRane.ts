@@ -6,18 +6,18 @@ import { gait } from '../raitoBack';
 import { Rival } from '../Rival';
 import type { Exchange } from '../Rival';
 
-const sin = Math.sin,
-  cos = Math.cos;
+const sin = Math.sin;
+const cos = Math.cos;
 
 /* ---------- Colours: near side and far side ---------- */
-const RSK: Tones = { lo: '#a65a48', mid: '#dc9877', hi: '#f5c8aa' },
-  RSKF: Tones = { lo: '#8a4a3c', mid: '#bd7d62', hi: '#dba286' };
-const GLV: Tones = { lo: '#861019', mid: '#cf2430', hi: '#f2696a' },
-  GLVF: Tones = { lo: '#6b0d16', mid: '#a81c27', hi: '#cc4a4e' };
-const SHO: Tones = { lo: '#8f5c10', mid: '#dd9e2a', hi: '#f7cf6c' },
-  SHOF: Tones = { lo: '#6e460c', mid: '#b57d1e', hi: '#d9a744' };
-const BOOT: Tones = { lo: '#b9a894', mid: '#f2e8d8', hi: '#ffffff' },
-  BOOTF: Tones = { lo: '#948573', mid: '#cbbda9', hi: '#e6dccb' };
+const RSK: Tones = { lo: '#a65a48', mid: '#dc9877', hi: '#f5c8aa' };
+const RSKF: Tones = { lo: '#8a4a3c', mid: '#bd7d62', hi: '#dba286' };
+const GLV: Tones = { lo: '#861019', mid: '#cf2430', hi: '#f2696a' };
+const GLVF: Tones = { lo: '#6b0d16', mid: '#a81c27', hi: '#cc4a4e' };
+const SHO: Tones = { lo: '#8f5c10', mid: '#dd9e2a', hi: '#f7cf6c' };
+const SHOF: Tones = { lo: '#6e460c', mid: '#b57d1e', hi: '#d9a744' };
+const BOOT: Tones = { lo: '#b9a894', mid: '#f2e8d8', hi: '#ffffff' };
+const BOOTF: Tones = { lo: '#948573', mid: '#cbbda9', hi: '#e6dccb' };
 
 /* ---------- Poses and moves ---------- */
 const STANCE: Pose = P({
@@ -41,10 +41,10 @@ const RP = (o: Partial<Pose>): Pose => ({ ...STANCE, ...o });
    Lead = front (far) hand, rear = back (near) hand. */
 type Curved = 'hookLead' | 'hookRear' | 'upperLead' | 'upperRear';
 type RaneMove = 'combo' | Curved;
-const WIND = 0.15,
-  SWING = 0.05,
-  LAND = 0.06,
-  HIT = WIND + SWING + LAND;
+const WIND = 0.15;
+const SWING = 0.05;
+const LAND = 0.06;
+const HIT = WIND + SWING + LAND;
 const curved = (wind: Pose, mid: Pose, hit: Pose, end: Partial<Pose>): Keyframe[] => [
   [WIND, wind, both],
   [SWING, mid, (t) => t],
@@ -322,9 +322,9 @@ const EXCHANGES: Record<RaneMove, Exchange> = {
 /* ---------- Introduction ---------- */
 /* Steps into the light, the feet do not slide */
 function walkPose(u: number): Pose {
-  const n = gait(u),
-    f = gait(u + 0.5),
-    c = cos(TAU * u);
+  const n = gait(u);
+  const f = gait(u + 0.5);
+  const c = cos(TAU * u);
   return RP({
     px: 0,
     py: -271 - 3 * cos(2 * TAU * (u - 0.3)),
@@ -389,9 +389,9 @@ export class RautaRane extends Rival {
   /* In a hook the shoulder rises and the arm swings level: the elbow is at the height of the fist, never above it */
   private levelArm(s: Solved) {
     if (!this.move?.startsWith('hook')) return;
-    const t = this.mt,
-      k = seg(t, WIND * 0.4, WIND + SWING) * (1 - seg(t, HIT + 0.12, HIT + 0.3)),
-      [a, w, e] = this.lead ? [s.fs, s.fw, s.fe] : [s.ns, s.nw, s.ne];
+    const t = this.mt;
+    const k = seg(t, WIND * 0.4, WIND + SWING) * (1 - seg(t, HIT + 0.12, HIT + 0.3));
+    const [a, w, e] = this.lead ? [s.fs, s.fw, s.fe] : [s.ns, s.nw, s.ne];
     a.y -= 24 * k;
     e.x = lerp(e.x, w.x - 76, k);
     e.y = lerp(e.y, w.y + 5, k);
@@ -403,8 +403,8 @@ export class RautaRane extends Rival {
 
   /* Centre of the punching glove */
   private gloveAt(s: Solved) {
-    const [e, w] = this.lead ? [s.fe, s.fw] : [s.ne, s.nw],
-      d = Math.atan2(w.y - e.y, w.x - e.x);
+    const [e, w] = this.lead ? [s.fe, s.fw] : [s.ne, s.nw];
+    const d = Math.atan2(w.y - e.y, w.x - e.x);
     return pt(w.x + cos(d) * 18, w.y + sin(d) * 18);
   }
 
@@ -416,8 +416,8 @@ export class RautaRane extends Rival {
   /* Walks in, then clashes his gloves together twice */
   entrance(t: number) {
     const u = (Math.min(t, WALK) / WALK) * 1.5;
-    const c1 = seg(t, 1.85, 2, inn) * (1 - seg(t, 2.06, 2.26)),
-      c2 = seg(t, 2.32, 2.46, inn) * (1 - seg(t, 2.56, 2.85));
+    const c1 = seg(t, 1.85, 2, inn) * (1 - seg(t, 2.06, 2.26));
+    const c2 = seg(t, 2.32, 2.46, inn) * (1 - seg(t, 2.56, 2.85));
     return {
       pose: blend(blend(walkPose(u), READY, seg(t, WALK - 0.02, WALK + 0.2)), CLASH, Math.max(c1, c2)),
       x: (1.5 - u) * 206.7,
@@ -520,9 +520,9 @@ export class RautaRane extends Rival {
     });
     // high boxing boot: foot, shaft on top of it and the seam hidden
     this.boot(a, ang, len, b);
-    const top = mix(k, a, 0.5),
-      e = Math.atan2(top.y - a.y, top.x - a.x),
-      fl = Math.sign(len || 1);
+    const top = mix(k, a, 0.5);
+    const e = Math.atan2(top.y - a.y, top.x - a.x);
+    const fl = Math.sign(len || 1);
     this.limb(
       [
         [a, 14],
@@ -558,9 +558,9 @@ export class RautaRane extends Rival {
   }
 
   private shorts(s: Solved, h: Pt, k: Pt, c: Tones) {
-    const w = pt(s.pel.x + sin(s.ln) * 16, s.pel.y - cos(s.ln) * 16),
-      e = mix(h, k, 0.66),
-      d = Math.atan2(k.y - h.y, k.x - h.x);
+    const w = pt(s.pel.x + sin(s.ln) * 16, s.pel.y - cos(s.ln) * 16);
+    const e = mix(h, k, 0.66);
+    const d = Math.atan2(k.y - h.y, k.x - h.x);
     this.limb(
       [
         [w, 44],
@@ -577,8 +577,8 @@ export class RautaRane extends Rival {
   }
 
   private arm(s: Pt, e: Pt, w: Pt, c: Tones, gl: Tones, palm: boolean) {
-    const d = Math.atan2(w.y - e.y, w.x - e.x),
-      wr = pt(w.x - cos(d) * 10, w.y - sin(d) * 10);
+    const d = Math.atan2(w.y - e.y, w.x - e.x);
+    const wr = pt(w.x - cos(d) * 10, w.y - sin(d) * 10);
     this.limb(
       [
         [s, 34],
@@ -599,15 +599,15 @@ export class RautaRane extends Rival {
 
   private torso(s: Solved) {
     const g = this.g;
-    const { yaw, hyaw } = s.p,
-      T = B.torso + s.b * 2,
-      C = B.chest,
-      wd = (w: number, d: number, y: number) => Math.hypot(w * cos(y), d * sin(y));
-    const ch = wd(84, 54, yaw) * (1 + s.b * 0.02),
-      wa = wd(56, 47, lerp(yaw, hyaw, 0.5)),
-      fx = sin(yaw) * 0.7 * ch,
-      wx = sin(hyaw) * 0.6 * wa,
-      V = cos(yaw);
+    const { yaw, hyaw } = s.p;
+    const T = B.torso + s.b * 2;
+    const C = B.chest;
+    const wd = (w: number, d: number, y: number) => Math.hypot(w * cos(y), d * sin(y));
+    const ch = wd(84, 54, yaw) * (1 + s.b * 0.02);
+    const wa = wd(56, 47, lerp(yaw, hyaw, 0.5));
+    const fx = sin(yaw) * 0.7 * ch;
+    const wx = sin(hyaw) * 0.6 * wa;
+    const V = cos(yaw);
     this.at(s.pel, s.ln, () => {
       const t = new Path2D();
       t.moveTo(-wa - 2, -6);
@@ -657,26 +657,26 @@ export class RautaRane extends Rival {
           this.line('#9a5b3c', 1.8, [fx * 0.95 + x, y], [fx * 0.95 + x + 2, y + 6]);
       });
       // neck
-      const hx = s.head.x - s.pel.x,
-        hy = s.head.y - s.pel.y,
-        c = cos(s.ln),
-        n = sin(s.ln),
-        nx = fx * 0.3,
-        hp = pt(hx * c + hy * n - 4, hy * c - hx * n - 14);
+      const hx = s.head.x - s.pel.x;
+      const hy = s.head.y - s.pel.y;
+      const c = cos(s.ln);
+      const n = sin(s.ln);
+      const nx = fx * 0.3;
+      const hp = pt(hx * c + hy * n - 4, hy * c - hx * n - 14);
       // the neck continues into the shoulders as trapezius: outline only on the sides, no edge over the chest
-      const bx = nx - ch * 0.5,
-        by = -T - 9,
-        fx2 = nx + ch * 0.34 + 8,
-        fy = -T - 9,
-        Q = (x: number, y: number): [number, number] => {
-          const r = s.ha - s.ln,
-            c = cos(r),
-            n = sin(r);
-          return [hp.x + 4 + x * c - y * n, hp.y + 14 + x * n + y * c];
-        },
-        up = Q(-29, -29),
-        hb = Q(-27, -10),
-        hf = [hp.x + 21, hp.y + 8];
+      const bx = nx - ch * 0.5;
+      const by = -T - 9;
+      const fx2 = nx + ch * 0.34 + 8;
+      const fy = -T - 9;
+      const Q = (x: number, y: number): [number, number] => {
+        const r = s.ha - s.ln;
+        const c = cos(r);
+        const n = sin(r);
+        return [hp.x + 4 + x * c - y * n, hp.y + 14 + x * n + y * c];
+      };
+      const up = Q(-29, -29);
+      const hb = Q(-27, -10);
+      const hf = [hp.x + 21, hp.y + 8];
       const nk = new Path2D();
       nk.moveTo(bx, by);
       nk.quadraticCurveTo(hb[0] - 1, -T - 16, hb[0], hb[1]);
@@ -728,17 +728,17 @@ export class RautaRane extends Rival {
     const g = this.g;
     this.at(s.head, s.ha, () => {
       const F = (c: string, d: string) => {
-          g.fillStyle = c;
-          g.fill(new Path2D(d));
-        },
-        L = (c: string, w: number, d: string) => {
-          g.strokeStyle = c;
-          g.lineWidth = w;
-          g.lineCap = 'round';
-          g.stroke(new Path2D(d));
-        };
-      const BR = '#713226',
-        W2 = '#99503d';
+        g.fillStyle = c;
+        g.fill(new Path2D(d));
+      };
+      const L = (c: string, w: number, d: string) => {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.stroke(new Path2D(d));
+      };
+      const BR = '#713226';
+      const W2 = '#99503d';
       g.scale(1.04, 1);
       // the whole head is one shape: one outline, the hair grows from the scalp without its own edge
       this.shape(
@@ -749,9 +749,9 @@ export class RautaRane extends Rival {
         () => {
           F(RSK.mid, 'M-50,-110 L60,-110 L60,20 L-50,20 Z');
           F(RSK.lo + 'b0', 'M-34,-26 L-14,-26 C-8,-20 -4,-10 6,-3 C14,3 22,7 34,9 L34,16 L-34,16 Z');
-          const HR = '#8a4724',
-            HD = '#6b3419',
-            HL = '#ad6434';
+          const HR = '#8a4724';
+          const HD = '#6b3419';
+          const HL = '#ad6434';
           F(
             HR + '70',
             'M12,-82 C12,-74 9,-68 6,-62 L4,-44 C3,-38 0,-35 -4,-34 L-8,-16 L-30,-12 L-50,-30 L-50,-110 L20,-110 Z',
@@ -889,8 +889,8 @@ export class RautaRane extends Rival {
   }
 
   protected forearm(s: Solved) {
-    const d = Math.atan2(s.nw.y - s.ne.y, s.nw.x - s.ne.x),
-      wr = pt(s.nw.x - cos(d) * 10, s.nw.y - sin(d) * 10);
+    const d = Math.atan2(s.nw.y - s.ne.y, s.nw.x - s.ne.x);
+    const wr = pt(s.nw.x - cos(d) * 10, s.nw.y - sin(d) * 10);
     this.limb(
       [
         [s.ne, 21],
@@ -903,8 +903,8 @@ export class RautaRane extends Rival {
   }
 
   protected paint(s: Solved) {
-    const g = this.g,
-      pain = this.pain;
+    const g = this.g;
+    const pain = this.pain;
     g.fillStyle = '#2b0f1255';
     g.beginPath();
     g.ellipse(s.pel.x, 2, 172, 17, 0, 0, TAU);

@@ -6,21 +6,21 @@ import { star } from '../game/star';
 import type { Opponent } from '../game/fighters/opponents';
 import type { Scene, Stage } from './stage';
 
-const sin = Math.sin,
-  cos = Math.cos;
-const SPLIT = 3.25,
-  TOTAL = 6.2; // start of the split screen and the whole length, in seconds
-const CREAM = '#f8ead2',
-  DARK = '#0d0609';
+const sin = Math.sin;
+const cos = Math.cos;
+const SPLIT = 3.25;
+const TOTAL = 6.2; // start of the split screen and the whole length, in seconds
+const CREAM = '#f8ead2';
+const DARK = '#0d0609';
 
 /* One scene, because there is no fade between the two parts */
 export const versusScenes = (o: Opponent): Scene[] => [{ duration: TOTAL, setup: (st) => versus(st, o) }];
 
 function versus(st: Stage, o: Opponent) {
-  const { g, cam, fill } = st,
-    arena = new Arena(),
-    raito = new Raito(),
-    rival = o.create!();
+  const { g, cam, fill } = st;
+  const arena = new Arena();
+  const raito = new Raito();
+  const rival = o.create!();
   let fits = -1;
 
   const text = (
@@ -44,8 +44,8 @@ function versus(st: Stage, o: Opponent) {
 
   /* The opponent walks into the spotlight */
   const stepIn = (t: number, time: number) => {
-    const { W, H } = st,
-      size = figureScale(W, H);
+    const { W, H } = st;
+    const size = figureScale(W, H);
     if (fits !== st.fits) {
       fits = st.fits;
       arena.layout(W, H, st.D, arenaScale(W, H), W / 2, stageY(W, H));
@@ -58,8 +58,8 @@ function versus(st: Stage, o: Opponent) {
     g.globalAlpha = 1;
     // spotlight: the origin is on the stage, and the units are those of the fighter
     arena.world(g, 0, size);
-    const top = arena.V.t / size,
-      on = 0.25 + 0.75 * seg(t, 0.1, 0.9);
+    const top = arena.V.t / size;
+    const on = 0.25 + 0.75 * seg(t, 0.1, 0.9);
     g.globalAlpha = on * 0.5;
     const q = g.createLinearGradient(0, top, 0, 0);
     q.addColorStop(0, '#ffe3b000');
@@ -90,8 +90,8 @@ function versus(st: Stage, o: Opponent) {
       [1, '#e8935a00'],
     ]);
     g.globalAlpha = 1;
-    const { pose, x } = rival.entrance(t),
-      s = rival.solveAt(pose, time, 0);
+    const { pose, x } = rival.entrance(t);
+    const s = rival.solveAt(pose, time, 0);
     const shake = calm.matches
       ? 0
       : 5 * Math.max(0, ...rival.impacts.map((h) => (t > h ? Math.exp(-(t - h) * 16) : 0)));
@@ -115,22 +115,22 @@ function versus(st: Stage, o: Opponent) {
 
   /* Slanted split: left and right on a wide screen, top and bottom on a tall one */
   const split = (t: number, time: number) => {
-    const { X0, Y0 } = st,
-      tall = st.H > st.W,
-      k = seg(t, 0, 0.22, out),
-      hit = t - 0.34,
-      shake = hit > 0 && !calm.matches ? Math.exp(-hit * 8) * 9 : 0,
-      drift = t * 5;
-    const rs = raito.pose,
-      bs = rival.solveAt(rival.versusPose, time);
+    const { X0, Y0 } = st;
+    const tall = st.H > st.W;
+    const k = seg(t, 0, 0.22, out);
+    const hit = t - 0.34;
+    const shake = hit > 0 && !calm.matches ? Math.exp(-hit * 8) * 9 : 0;
+    const drift = t * 5;
+    const rs = raito.pose;
+    const bs = rival.solveAt(rival.versusPose, time);
     const area = (...p: [number, number][]) => {
       const a = new Path2D();
       p.forEach(([x, y], i) => (i ? a.lineTo(x, y) : a.moveTo(x, y)));
       a.closePath();
       return a;
     };
-    const X = X0 * 2,
-      Y = Y0 * 2;
+    const X = X0 * 2;
+    const Y = Y0 * 2;
     const a = tall
       ? area([-X, -Y], [X, -Y], [X, -90], [-X, 90])
       : area([-X, -Y], [110, -Y], [-110, Y], [-X, Y]);
@@ -146,8 +146,8 @@ function versus(st: Stage, o: Opponent) {
       g.save();
       g.translate(tall ? 0 : s * off + shake * sin(t * 70), tall ? s * off + shake * cos(t * 60) : 0);
       g.clip(path);
-      const cx = tall ? 0 : s * X0 * 0.52,
-        cy = tall ? s * Y0 * 0.5 : 0;
+      const cx = tall ? 0 : s * X0 * 0.52;
+      const cy = tall ? s * Y0 * 0.5 : 0;
       fill(c2);
       radial(g, cx, cy, tall ? 470 : Math.max(460, X0 * 0.95), [
         [0, c0],
@@ -157,8 +157,8 @@ function versus(st: Stage, o: Opponent) {
       g.strokeStyle = rays;
       g.lineWidth = 5;
       for (let i = 0; i < 22; i++) {
-        const v = (i / 22) * TAU + 0.1,
-          r = 250 + 40 * sin(i * 7);
+        const v = (i / 22) * TAU + 0.1;
+        const r = 250 + 40 * sin(i * 7);
         g.beginPath();
         g.moveTo(cx + cos(v) * r, cy + sin(v) * r);
         g.lineTo(cx + cos(v) * 1500, cy + sin(v) * 1500);
@@ -202,12 +202,12 @@ function versus(st: Stage, o: Opponent) {
       g.stroke();
     }
     // names
-    const n = seg(t, 0.45, 0.7, out),
-      max = tall ? X0 * 1.75 : X0 * 0.86,
-      size = tall ? 58 : Math.min(64, X0 * 0.12),
-      small = tall ? 25 : 23,
-      slide = (1 - n) * 80,
-      edge = X0 - (tall ? 26 : 34);
+    const n = seg(t, 0.45, 0.7, out);
+    const max = tall ? X0 * 1.75 : X0 * 0.86;
+    const size = tall ? 58 : Math.min(64, X0 * 0.12);
+    const small = tall ? 25 : 23;
+    const slide = (1 - n) * 80;
+    const edge = X0 - (tall ? 26 : 34);
     g.globalAlpha = n;
     const name = (s: number, y: number, who: string, style: string) => {
       const al = s < 0 ? 'left' : 'right';
@@ -218,8 +218,8 @@ function versus(st: Stage, o: Opponent) {
     name(1, tall ? Y0 - 100 : Y0 - 92, o.name, o.style ?? '');
     // VS slams into the middle
     if (hit > -0.12) {
-      const q = clamp((hit + 0.12) / 0.12),
-        v = hit < 0 ? lerp(3.4, 1, inn(q)) : 1 + 0.07 * Math.exp(-hit * 9) * cos(hit * 32);
+      const q = clamp((hit + 0.12) / 0.12);
+      const v = hit < 0 ? lerp(3.4, 1, inn(q)) : 1 + 0.07 * Math.exp(-hit * 9) * cos(hit * 32);
       g.save();
       g.globalAlpha = q;
       g.rotate(-0.1);

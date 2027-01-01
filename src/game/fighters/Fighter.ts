@@ -179,42 +179,42 @@ export interface Solved {
 }
 
 /* ---------- Helpers ---------- */
-export const TAU = Math.PI * 2,
-  INK = '#0a080c';
-const sin = Math.sin,
-  cos = Math.cos;
+export const TAU = Math.PI * 2;
+export const INK = '#0a080c';
+const sin = Math.sin;
+const cos = Math.cos;
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const pt = (x: number, y: number): Pt => ({ x, y });
 export const mix = (a: Pt, b: Pt, t: number) => pt(lerp(a.x, b.x, t), lerp(a.y, b.y, t));
-export const out = (t: number) => 1 - (1 - t) ** 3,
-  inn = (t: number) => t * t,
-  both = (t: number) => t * t * (3 - 2 * t);
+export const out = (t: number) => 1 - (1 - t) ** 3;
+export const inn = (t: number) => t * t;
+export const both = (t: number) => t * t * (3 - 2 * t);
 
 /* Two-bone limb: returns the joint and the end, lengths are always preserved */
 export function ik(a: Pt, t: Pt, l1: number, l2: number, dir: number): [Pt, Pt] {
-  let dx = t.x - a.x,
-    dy = t.y - a.y,
-    d = Math.hypot(dx, dy) || 1;
-  const ux = dx / d,
-    uy = dy / d;
+  let dx = t.x - a.x;
+  let dy = t.y - a.y;
+  let d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d;
+  const uy = dy / d;
   d = Math.min(Math.max(d, Math.abs(l1 - l2) + 14), l1 + l2 - 0.5);
-  const m = (l1 * l1 - l2 * l2 + d * d) / (2 * d),
-    h = Math.sqrt(Math.max(0, l1 * l1 - m * m)) * dir;
+  const m = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - m * m)) * dir;
   return [pt(a.x + ux * m + uy * h, a.y + uy * m - ux * h), pt(a.x + ux * d, a.y + uy * d)];
 }
 
 /* Is q closer than r to the line from a to b? */
 export const near = (q: Pt, a: Pt, b: Pt, r: number) => {
-  const x = b.x - a.x,
-    y = b.y - a.y,
-    k = clamp(((q.x - a.x) * x + (q.y - a.y) * y) / (x * x + y * y || 1));
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const k = clamp(((q.x - a.x) * x + (q.y - a.y) * y) / (x * x + y * y || 1));
   return Math.hypot(a.x + x * k - q.x, a.y + y * k - q.y) < r;
 };
 
 /* Turns q around c */
 export const turn = (c: Pt, q: Pt, a: number) => {
-  const x = q.x - c.x,
-    y = q.y - c.y;
+  const x = q.x - c.x;
+  const y = q.y - c.y;
   return pt(c.x + x * cos(a) - y * sin(a), c.y + x * sin(a) + y * cos(a));
 };
 
@@ -226,8 +226,8 @@ export const seg = (t: number, a: number, b: number, e: (t: number) => number = 
 export function curve(a: Pt, b: Pt, c: Pt, d: Pt, n: number) {
   const o: Pt[] = [];
   for (let i = 0; i < n; i++) {
-    const t = i / (n - 1),
-      s = 1 - t;
+    const t = i / (n - 1);
+    const s = 1 - t;
     o.push(
       pt(
         s * s * s * a.x + 3 * s * s * t * b.x + 3 * s * t * t * c.x + t * t * t * d.x,
@@ -281,8 +281,8 @@ export function simulate(
   carry = 0.7,
 ) {
   // the ribbon partly follows its attachment point, so it does not tangle in fast moves
-  const mx = (ax - c[0].x) * carry,
-    my = (ay - c[0].y) * carry;
+  const mx = (ax - c[0].x) * carry;
+  const my = (ay - c[0].y) * carry;
   for (const q of c) {
     q.x += mx;
     q.ox += mx;
@@ -292,9 +292,9 @@ export function simulate(
   c[0].x = c[0].ox = ax;
   c[0].y = c[0].oy = ay;
   for (let i = 1; i < c.length; i++) {
-    const q = c[i],
-      vx = (q.x - q.ox) * 0.965,
-      vy = (q.y - q.oy) * 0.965;
+    const q = c[i];
+    const vx = (q.x - q.ox) * 0.965;
+    const vy = (q.y - q.oy) * 0.965;
     q.ox = q.x;
     q.oy = q.y;
     const w = wind * (1 + 0.55 * sin(t * 2.1 + ph) + 0.5 * sin(t * 4.7 - i * 0.75 + ph));
@@ -303,15 +303,15 @@ export function simulate(
   }
   for (let k = 0; k < 8; k++) {
     for (let i = 2; i < c.length; i++) {
-      const a = c[i - 2],
-        b = c[i],
-        dx = b.x - a.x,
-        dy = b.y - a.y,
-        d = Math.hypot(dx, dy) || 1,
-        m = c.len * 1.86; // stiffness
+      const a = c[i - 2];
+      const b = c[i];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const m = c.len * 1.86; // stiffness
       if (d < m) {
-        const e = ((d - m) / d) * 0.5,
-          w = i === 2 ? 0 : 0.5;
+        const e = ((d - m) / d) * 0.5;
+        const w = i === 2 ? 0 : 0.5;
         a.x += dx * e * w;
         a.y += dy * e * w;
         b.x -= dx * e * (1 - w);
@@ -319,12 +319,12 @@ export function simulate(
       }
     }
     for (let i = 1; i < c.length; i++) {
-      const a = c[i - 1],
-        b = c[i];
-      let dx = b.x - a.x,
-        dy = b.y - a.y,
-        d = Math.hypot(dx, dy) || 1,
-        e = (d - c.len) / d;
+      const a = c[i - 1];
+      const b = c[i];
+      let dx = b.x - a.x;
+      let dy = b.y - a.y;
+      let d = Math.hypot(dx, dy) || 1;
+      let e = (d - c.len) / d;
       if (i === 1) {
         b.x -= dx * e;
         b.y -= dy * e;
@@ -340,14 +340,14 @@ export function simulate(
 
 export function cap(p: Path2D, a: Pt, ra: number, b: Pt, rb: number, flat?: number) {
   // tapered capsule
-  const d = Math.hypot(b.x - a.x, b.y - a.y) || 0.01,
-    an = Math.atan2(b.y - a.y, b.x - a.x),
-    o = Math.acos(Math.max(-1, Math.min(1, (ra - rb) / d)));
+  const d = Math.hypot(b.x - a.x, b.y - a.y) || 0.01;
+  const an = Math.atan2(b.y - a.y, b.x - a.x);
+  const o = Math.acos(Math.max(-1, Math.min(1, (ra - rb) / d)));
   const q = new Path2D();
   q.arc(a.x, a.y, ra, an + o, an - o + TAU);
   if (flat) {
-    const x = cos(an),
-      y = sin(an);
+    const x = cos(an);
+    const y = sin(an);
     q.lineTo(b.x + y * rb, b.y - x * rb);
     q.quadraticCurveTo(b.x + x * 7, b.y + y * 7, b.x - y * rb, b.y + x * rb);
   } else q.arc(b.x, b.y, rb, an - o, an + o);
@@ -410,9 +410,9 @@ export function solve(B: Body, p: Pose, t: number, idle = 1): Solved {
   if (p.fk) {
     // round kick: thigh and shin swing in depth, on the viewer's side
     const v = (q: Pt, a: number, e: number, l: number) =>
-        pt(q.x + cos(e) * cos(a) * l, q.y + (cos(e) * sin(a) * 0.2 - sin(e)) * l),
-      k = v(s.nh, p.ta, p.te, B.thigh),
-      a = v(k, p.sa, p.se, B.shin);
+      pt(q.x + cos(e) * cos(a) * l, q.y + (cos(e) * sin(a) * 0.2 - sin(e)) * l);
+    const k = v(s.nh, p.ta, p.te, B.thigh);
+    const a = v(k, p.sa, p.se, B.shin);
     s.kz = cos(p.te) * sin(p.ta) * B.thigh * p.fk;
     s.az = s.kz + cos(p.se) * sin(p.sa) * B.shin * p.fk;
     s.nk = mix(s.nk, k, p.fk);
@@ -457,16 +457,16 @@ export class Pen {
 
   ribbon(c: Pt[], w0: number, w1: number, cols: string[], lo: string[]) {
     const g = this.g;
-    const n = c.length,
-      A: Pt[] = [],
-      Z: Pt[] = [];
+    const n = c.length;
+    const A: Pt[] = [];
+    const Z: Pt[] = [];
     for (let i = 0; i < n; i++) {
-      const a = c[Math.max(0, i - 1)],
-        b = c[Math.min(n - 1, i + 1)],
-        d = Math.hypot(b.x - a.x, b.y - a.y) || 1,
-        w = lerp(w0, w1, i / (n - 1)) / 2,
-        nx = (-(b.y - a.y) / d) * w,
-        ny = ((b.x - a.x) / d) * w;
+      const a = c[Math.max(0, i - 1)];
+      const b = c[Math.min(n - 1, i + 1)];
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const w = lerp(w0, w1, i / (n - 1)) / 2;
+      const nx = (-(b.y - a.y) / d) * w;
+      const ny = ((b.x - a.x) / d) * w;
       A.push(pt(c[i].x + nx, c[i].y + ny));
       Z.push(pt(c[i].x - nx, c[i].y - ny));
     }
@@ -484,8 +484,8 @@ export class Pen {
         g.beginPath();
         g.moveTo(A[i].x, A[i].y);
         g.lineTo(A[i + 1].x, A[i + 1].y);
-        const u = mix(A[i + 1], Z[i + 1], m),
-          v = mix(A[i], Z[i], m);
+        const u = mix(A[i + 1], Z[i + 1], m);
+        const v = mix(A[i], Z[i], m);
         g.lineTo(u.x, u.y);
         g.lineTo(v.x, v.y);
         g.closePath();
@@ -524,8 +524,8 @@ export class Pen {
         [0.86, 0.2, -0.24, c.mid],
         [0.2, 0.5, -0.56, c.hi],
       ] as const) {
-        const q = new Path2D(),
-          m = pts.map(([a, r]): [Pt, number] => [pt(a.x + r * ox, a.y + r * oy), r * k]);
+        const q = new Path2D();
+        const m = pts.map(([a, r]): [Pt, number] => [pt(a.x + r * ox, a.y + r * oy), r * k]);
         for (let i = 1; i < m.length; i++) cap(q, m[i - 1][0], m[i - 1][1], m[i][0], m[i][1]);
         g.fillStyle = col;
         g.fill(q);
@@ -557,8 +557,8 @@ export class Pen {
 
   folds(j: Pt, a: Pt, b: Pt, c: Tones) {
     // cloth folds at a joint
-    const u = Math.atan2(a.y - j.y, a.x - j.x),
-      v = Math.atan2(b.y - j.y, b.x - j.x);
+    const u = Math.atan2(a.y - j.y, a.x - j.x);
+    const v = Math.atan2(b.y - j.y, b.x - j.x);
     let m = Math.atan2(sin(u) + sin(v), cos(u) + cos(v));
     for (const d of [-0.5, 0, 0.5])
       this.line(
@@ -742,9 +742,9 @@ export class Pen {
 
   /* Jacket hem: a panel over each thigh, follows the leg during kicks too */
   giSkirt(s: Solved, h: Pt, k: Pt, c: Tones) {
-    const w = pt(s.pel.x + sin(s.ln) * 20, s.pel.y - cos(s.ln) * 20),
-      e = mix(h, k, 0.46),
-      d = Math.atan2(k.y - h.y, k.x - h.x);
+    const w = pt(s.pel.x + sin(s.ln) * 20, s.pel.y - cos(s.ln) * 20);
+    const e = mix(h, k, 0.46);
+    const d = Math.atan2(k.y - h.y, k.x - h.x);
     this.limb(
       [
         [w, 38],
@@ -762,31 +762,31 @@ export class Pen {
   /* Jacket hem from behind: one piece of cloth, no slit */
   backSkirt(s: Solved, c: Tones) {
     const g = this.g;
-    const w = pt(s.pel.x + sin(s.ln) * 20, s.pel.y - cos(s.ln) * 20),
-      E = (h: Pt, k: Pt) => {
-        const e = mix(h, k, 0.46),
-          l = Math.hypot(k.x - h.x, k.y - h.y) || 1;
-        return { h, e, u: pt((k.x - h.x) / l, (k.y - h.y) / l) };
-      },
-      f = E(s.fh, s.fk),
-      n = E(s.nh, s.nk),
-      corner = (a: { e: Pt; u: Pt }, b: { u: Pt }) => {
-        const q = pt(-a.u.y, a.u.x),
-          m = q.x * b.u.x + q.y * b.u.y > 0 ? 41 : -41;
-        return pt(a.e.x + q.x * m, a.e.y + q.y * m);
-      },
-      I = corner(f, n),
-      J = corner(n, f),
-      C = mix(s.fh, s.nh, 0.5),
-      m = mix(mix(I, J, 0.5), C, 0.22);
+    const w = pt(s.pel.x + sin(s.ln) * 20, s.pel.y - cos(s.ln) * 20);
+    const E = (h: Pt, k: Pt) => {
+      const e = mix(h, k, 0.46);
+      const l = Math.hypot(k.x - h.x, k.y - h.y) || 1;
+      return { h, e, u: pt((k.x - h.x) / l, (k.y - h.y) / l) };
+    };
+    const f = E(s.fh, s.fk);
+    const n = E(s.nh, s.nk);
+    const corner = (a: { e: Pt; u: Pt }, b: { u: Pt }) => {
+      const q = pt(-a.u.y, a.u.x);
+      const m = q.x * b.u.x + q.y * b.u.y > 0 ? 41 : -41;
+      return pt(a.e.x + q.x * m, a.e.y + q.y * m);
+    };
+    const I = corner(f, n);
+    const J = corner(n, f);
+    const C = mix(s.fh, s.nh, 0.5);
+    const m = mix(mix(I, J, 0.5), C, 0.22);
     const parts = [f, n].map((a) => {
       const p = new Path2D();
       cap(p, w, 38, a.h, 39);
       cap(p, a.h, 39, a.e, 41, 1);
       return p;
     });
-    const web = new Path2D(),
-      [a, b] = (I.x - C.x) * (J.y - C.y) - (I.y - C.y) * (J.x - C.x) > 0 ? [I, J] : [J, I];
+    const web = new Path2D();
+    const [a, b] = (I.x - C.x) * (J.y - C.y) - (I.y - C.y) * (J.x - C.x) > 0 ? [I, J] : [J, I];
     web.moveTo(C.x, C.y);
     web.lineTo(a.x, a.y);
     web.quadraticCurveTo(m.x, m.y, b.x, b.y);
@@ -804,8 +804,8 @@ export class Pen {
     g.clip(all);
     // shadow at the rear edge of the supporting leg, light on the kicking leg
     this.line(c.lo, 26, [w.x - 38, w.y], [s.fh.x - 40, s.fh.y, f.e.x - 44, f.e.y]);
-    const t = corner(n, { u: pt(-f.u.x, -f.u.y) }),
-      hi = mix(n.e, t, 0.55);
+    const t = corner(n, { u: pt(-f.u.x, -f.u.y) });
+    const hi = mix(n.e, t, 0.55);
     this.line(
       c.hi,
       9,
@@ -878,8 +878,8 @@ export abstract class Fighter<M extends string> extends Pen {
 
   /* Does a blow at q touch the head, body or thighs? q is measured from the fighter's place. */
   touches(q: Pt) {
-    const s = this.pose,
-      top = pt(s.head.x + 4 + sin(s.ha) * 60, s.head.y - cos(s.ha) * 60);
+    const s = this.pose;
+    const top = pt(s.head.x + 4 + sin(s.ha) * 60, s.head.y - cos(s.ha) * 60);
     return (
       near(q, s.head, top, 54) ||
       near(q, s.pel, s.neck, 66) ||
@@ -910,8 +910,8 @@ export abstract class Fighter<M extends string> extends Pen {
   }
 
   update(dt: number, time: number) {
-    const h = 1 / 120,
-      knot = this.pose?.knot;
+    const h = 1 / 120;
+    const knot = this.pose?.knot;
     this.pose = this.nextPose(dt, time);
     if (knot) this.pose.knot = knot; // the knot position updates when drawing
     if (!this.ready) {
@@ -959,8 +959,8 @@ export abstract class Fighter<M extends string> extends Pen {
   private currentPose(dt: number): Pose {
     if (!this.move) return this.stance;
     this.mt += dt;
-    let t = this.mt,
-      from = this.start;
+    let t = this.mt;
+    let from = this.start;
     for (const [d, to, e] of this.moves[this.move]) {
       if (to.dir !== from.dir) from = { ...flipPose(from), dir: to.dir };
       if (t < d) return blend(from, to, e(t / d));

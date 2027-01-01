@@ -70,7 +70,7 @@ export class FightScene extends Scene {
     | null = null;
   /* The opponent steps close for a hold: distance walked and time. back = returns to the starting place. */
   private approach: { m: RivalGrip; x: number; t: number; back: boolean } | null = null;
-  private shift = 0; // the pair is drawn this far from the centre during the opponent's hold from: number; blow: number } | null = null;
+  private shift = 0; // the pair is drawn this far from the centre during the opponent's hold
   private landed = false; // RaitoZ's current strike has already hit
   private slip = pt(0, 0); // an opponent hit in the middle of a hop slides back to the starting place
   private dark = 0; // time left of the cut after a hold
@@ -107,9 +107,9 @@ export class FightScene extends Scene {
       this.canvas(key, 1, 1);
       return this.add.image(0, 0, key).setOrigin(0);
     };
-    const wall = layer('wall'),
-      back = layer('back'),
-      front = layer('front');
+    const wall = layer('wall');
+    const back = layer('back');
+    const front = layer('front');
     this.mistBack = this.add.container();
     const stage = layer('stage');
     this.lampBox = this.add.container();
@@ -121,10 +121,10 @@ export class FightScene extends Scene {
     this.raito.x = this.home;
     this.layout();
     this.cameras.main.fadeIn(300, 13, 6, 9);
-    const act = (m: RaitoMove) => this.act(m),
-      go = (g: Raito['go']) => {
-        this.raito.go = g;
-      };
+    const act = (m: RaitoMove) => this.act(m);
+    const go = (g: Raito['go']) => {
+      this.raito.go = g;
+    };
     this.scale.on('resize', this.layout, this);
     this.game.events.on(ACTION, act);
     this.game.events.on(GO, go);
@@ -176,8 +176,8 @@ export class FightScene extends Scene {
 
   /* An attack of the opponent */
   private exchange(move: string) {
-    const { rival, raito } = this,
-      e = rival?.exchanges[move];
+    const { rival, raito } = this;
+    const e = rival?.exchanges[move];
     if (!rival || !e || rival.busy || this.approach) return;
     if (e.hold) {
       this.approach = { m: move as RivalGrip, x: 0, t: 0, back: false };
@@ -248,12 +248,12 @@ export class FightScene extends Scene {
 
   /* The opponent's place: hops to the right distance before the blow and back after it */
   private get rivalAt() {
-    const a = this.attack,
-      x = (this.rival?.gap ?? 0) / 2;
+    const a = this.attack;
+    const x = (this.rival?.gap ?? 0) / 2;
     if (!a) return pt(x - this.slip.x - (this.approach?.x ?? 0), this.slip.y);
-    const { strikes } = a.e,
-      go = seg(a.t, 0, strikes[0].at),
-      back = seg(a.t, strikes[strikes.length - 1].at + 0.24, strikes[strikes.length - 1].at + 0.5);
+    const { strikes } = a.e;
+    const go = seg(a.t, 0, strikes[0].at);
+    const back = seg(a.t, strikes[strikes.length - 1].at + 0.24, strikes[strikes.length - 1].at + 0.5);
     const hop = a.hop - a.stop;
     return pt(
       x - hop * go * (1 - back),
@@ -265,24 +265,24 @@ export class FightScene extends Scene {
   private aim() {
     const { rival, raito } = this;
     if (!rival) return;
-    const x = this.rivalAt.x - raito.x,
-      { head, body } = rival.targets;
+    const x = this.rivalAt.x - raito.x;
+    const { head, body } = rival.targets;
     raito.target = { head: pt(x - head.x, head.y), body: pt(x - body.x, body.y) };
   }
 
   /* RaitoZ's strike: hits only if the fist or foot really touches the opponent */
   private hit() {
-    const { rival, raito } = this,
-      h = raito.doing ? HITS[raito.doing] : null,
-      t = raito.elapsed;
+    const { rival, raito } = this;
+    const h = raito.doing ? HITS[raito.doing] : null;
+    const t = raito.elapsed;
     if (!rival || !h || t < h.at) {
       this.landed = false;
       return;
     }
     if (this.landed || t > h.at + 0.07) return;
-    const at = this.rivalAt,
-      p = raito.hitPoint(raito.pose),
-      x = raito.x + p.x;
+    const at = this.rivalAt;
+    const p = raito.hitPoint(raito.pose);
+    const x = raito.x + p.x;
     // up close the limb already reaches past the opponent, so points behind the tip count too
     for (let back = 0; back <= 75; back += 25)
       if (rival.touches(pt(at.x - x + back, p.y - at.y))) {
@@ -302,8 +302,8 @@ export class FightScene extends Scene {
 
   /* A hold: RaitoZ moves to its starting place, the hands are tied together and at the end both return to the start */
   private grip(dt: number) {
-    const { hold: h, rival, raito } = this,
-      k = Math.exp(-dt * 12);
+    const { hold: h, rival, raito } = this;
+    const k = Math.exp(-dt * 12);
     this.slip.x *= k;
     this.slip.y *= k;
     this.shake = pt(0, 0);
@@ -319,8 +319,8 @@ export class FightScene extends Scene {
         if (h.by === 'raito') raito.x = lerp(h.from, -GRIP_X, seg(t, 0, 0.17));
         else this.shift = lerp(h.side, this.inView(h.side), seg(t, 0.2, 0.9));
         connect(raito, rival, this.time0);
-        const b = h.by === 'raito' && h.m === 'wrestle' ? BLOWS[h.blow] : null,
-          land = t - (LANDS[h.m] ?? Infinity);
+        const b = h.by === 'raito' && h.m === 'wrestle' ? BLOWS[h.blow] : null;
+        const land = t - (LANDS[h.m] ?? Infinity);
         if (b && h.by === 'raito' && t > b.at) {
           const q = raito.pose[b.part];
           h.blow++;
@@ -372,10 +372,10 @@ export class FightScene extends Scene {
       return;
     }
     if (a.e.high && raito.crouching) return;
-    const at = this.rivalAt,
-      p = rival.hitPoint(rival.pose),
-      x = at.x - p.x,
-      y = at.y + p.y;
+    const at = this.rivalAt;
+    const p = rival.hitPoint(rival.pose);
+    const x = at.x - p.x;
+    const y = at.y + p.y;
     // up close the limb already reaches past him, so points behind the tip count too.
     // Blocking arms stop the blow before the body, so a low punch may end just short of it.
     const behind = [0, 25, 50, 75, 100, 125, 150, ...(raito.blocking ? [-25, -50] : [])];
@@ -430,25 +430,25 @@ export class FightScene extends Scene {
 
   /* Fits everything to the screen. Layers are drawn only here: at start and when the size changes. */
   private layout() {
-    const w = this.scale.width,
-      h = this.scale.height,
-      D = 1 / this.scale.zoom;
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const D = 1 / this.scale.zoom;
     const old = this.img.wall.texture.source[0];
     if (!w || !h || (D === this.D && w === old.width && h === old.height)) return;
-    const W = w / D,
-      H = h / D;
+    const W = w / D;
+    const H = h / D;
     this.D = D;
     const S = (this.S = arenaScale(W, H));
     this.F = figureScale(W, H);
-    const GX = (this.GX = W / 2),
-      GY = (this.GY = stageY(W, H));
+    const GX = (this.GX = W / 2);
+    const GY = (this.GY = stageY(W, H));
     const V = (this.V = { l: -GX / S, r: (W - GX) / S, t: -GY / S, b: (H - GY) / S });
     const left = V.l / this.F + EDGE;
     this.raito.room = [left, Math.max(left, this.rival ? this.rival.gap / 2 - NEAR : V.r / this.F - EDGE)];
 
     for (const key of Object.keys(LAYERS) as LayerName[]) {
-      const t = this.canvas(key, w, h),
-        k = t.context;
+      const t = this.canvas(key, w, h);
+      const k = t.context;
       k.setTransform(1, 0, 0, 1, 0, 0);
       k.clearRect(0, 0, w, h);
       this.world(k);
@@ -474,8 +474,8 @@ export class FightScene extends Scene {
     this.lamps = [];
     LAMPS.forEach(([x, y, s], i) => {
       if (x < V.l - 120 || x > V.r + 120) return;
-      const top = V.t - 20,
-        len = y - top;
+      const top = V.t - 20;
+      const len = y - top;
       const cord = this.add
         .rectangle(0, 0, 3, Math.max(0, len - 48 * s), parseInt(INK.slice(1), 16))
         .setOrigin(0.5, 0);
@@ -506,8 +506,8 @@ export class FightScene extends Scene {
   }
 
   private moveArena(t: number) {
-    const [back, front] = rowShift(t),
-      dy = (v: number) => Math.round(v * this.D * this.S * 4) / 4;
+    const [back, front] = rowShift(t);
+    const dy = (v: number) => Math.round(v * this.D * this.S * 4) / 4;
     this.img.back.y = dy(back);
     this.img.front.y = dy(front);
     this.moveMist(this.mistBack, MIST_BACK, t);
@@ -519,8 +519,8 @@ export class FightScene extends Scene {
   }
 
   private drawFighters() {
-    const t = this.canvas('fighters', this.scale.width, this.scale.height),
-      k = t.context;
+    const t = this.canvas('fighters', this.scale.width, this.scale.height);
+    const k = t.context;
     k.setTransform(1, 0, 0, 1, 0, 0);
     k.clearRect(0, 0, t.width, t.height);
     const { rival, raito, fx } = this;
@@ -552,16 +552,16 @@ export class FightScene extends Scene {
       t.refresh();
       return;
     }
-    const { x, y } = this.rivalAt,
-      drawRaito = () => {
-        this.place(k, raito.x);
-        raito.drawTrail(k);
-        raito.draw(k);
-      },
-      drawRival = () => {
-        this.place(k, x, -1, y);
-        rival.draw(k);
-      };
+    const { x, y } = this.rivalAt;
+    const drawRaito = () => {
+      this.place(k, raito.x);
+      raito.drawTrail(k);
+      raito.draw(k);
+    };
+    const drawRival = () => {
+      this.place(k, x, -1, y);
+      rival.draw(k);
+    };
     this.place(k, x, -1, y);
     rival.drawTrail(k, rival.pose);
     if (rival.inFront) {

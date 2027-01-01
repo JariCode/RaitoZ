@@ -53,8 +53,8 @@ const VP = (X: number, py: number, n: Foot, f: Foot, q: Partial<Pose> = {}): Pos
 };
 
 /* RaitoZ still standing on his own feet */
-const SN: Foot = [RAITO.nax - RAITO.px, RAITO.nay - RAITO.py],
-  SF: Foot = [RAITO.fax - RAITO.px, RAITO.fay - RAITO.py];
+const SN: Foot = [RAITO.nax - RAITO.px, RAITO.nay - RAITO.py];
+const SF: Foot = [RAITO.fax - RAITO.px, RAITO.fay - RAITO.py];
 const STAND = (X: number, q: Partial<Pose>) => VP(X, RAITO.py, SN, SF, { na: RAITO.na, ...q });
 const PIN = (q: Partial<Pose> = {}) =>
   KP(118, -118, [-216, -22], [-190, -22], {

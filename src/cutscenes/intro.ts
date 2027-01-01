@@ -20,8 +20,8 @@ import { backView } from '../game/fighters/raitoBack';
 import { Arena, STAIRS, arenaScale, calm, figureScale, radial, rng, sprite, sprites } from '../game/arena';
 import type { Draw, Scene, Stage } from './stage';
 
-const sin = Math.sin,
-  cos = Math.cos;
+const sin = Math.sin;
+const cos = Math.cos;
 const box = (x: number, y: number, w: number, h: number, r = 6) => {
   const p = new Path2D();
   p.roundRect(x, y, w, h, r);
@@ -47,8 +47,8 @@ function sceneLetter(st: Stage, t: number) {
     g.strokeStyle = '#2f161580';
     g.lineWidth = 2.5;
     for (let j = 0; j < 4; j++) {
-      const q = y + 14 + j * 20 + r() * 8,
-        a = r() * 9;
+      const q = y + 14 + j * 20 + r() * 8;
+      const a = r() * 9;
       g.beginPath();
       g.moveTo(-X0 * 1.5, q);
       g.bezierCurveTo(-X0 * 0.5, q + a, X0 * 0.4, q - a, X0 * 1.5, q + a);
@@ -62,17 +62,17 @@ function sceneLetter(st: Stage, t: number) {
     [1, '#e8834a00'],
   ]);
   // the envelope slides onto the table, the seal breaks, the flap lifts, the letter slides out and unfolds
-  const come = seg(t, 0.2, 1.25, out),
-    crack = seg(t, 1.7, 1.85, inn),
-    fall = seg(t, 1.95, 2.5, inn),
-    flap = Math.cos(Math.PI * seg(t, 2.05, 2.85)),
-    up = seg(t, 2.85, 3.6),
-    leave = seg(t, 3.55, 4.25),
-    open = -Math.cos(Math.PI * seg(t, 3.85, 4.75));
-  const w = 370,
-    h = 226,
-    T0 = -h / 2,
-    tip = 34;
+  const come = seg(t, 0.2, 1.25, out);
+  const crack = seg(t, 1.7, 1.85, inn);
+  const fall = seg(t, 1.95, 2.5, inn);
+  const flap = Math.cos(Math.PI * seg(t, 2.05, 2.85));
+  const up = seg(t, 2.85, 3.6);
+  const leave = seg(t, 3.55, 4.25);
+  const open = -Math.cos(Math.PI * seg(t, 3.85, 4.75));
+  const w = 370;
+  const h = 226;
+  const T0 = -h / 2;
+  const tip = 34;
   const draw = (p: Path2D, c: string, lw = 7) => {
     g.lineJoin = 'round';
     g.strokeStyle = INK;
@@ -83,9 +83,9 @@ function sceneLetter(st: Stage, t: number) {
   };
   const shadeOf = (k: number, a: number[], b: number[]) =>
     `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], k))).join()})`; // the folding paper darkens when upright
-  const ex = lerp(X0 + 440, 0, come),
-    ey = lerp(280, 62, come) + leave * (Y0 + 330),
-    er = lerp(0.75, -0.04, come) - leave * 0.25;
+  const ex = lerp(X0 + 440, 0, come);
+  const ey = lerp(280, 62, come) + leave * (Y0 + 330);
+  const er = lerp(0.75, -0.04, come) - leave * 0.25;
   const env = (f: () => void) => {
     g.save();
     g.translate(ex, ey);
@@ -94,9 +94,9 @@ function sceneLetter(st: Stage, t: number) {
     g.restore();
   };
   const flapAt = () => {
-    const y = T0 + (tip - T0) * flap,
-      e = 1 - Math.abs(flap),
-      x = (w / 2) * (1 + 0.1 * e); // 1 = closed, -1 = open
+    const y = T0 + (tip - T0) * flap;
+    const e = 1 - Math.abs(flap);
+    const x = (w / 2) * (1 + 0.1 * e); // 1 = closed, -1 = open
     draw(
       new Path2D(
         `M${-w / 2},${T0} L${w / 2},${T0} L${x * 0.16},${y - 10 * flap} Q0,${y + 4 * flap} ${-x * 0.16},${y - 10 * flap} Z`,
@@ -113,12 +113,12 @@ function sceneLetter(st: Stage, t: number) {
     if (flap <= 0) flapAt();
   });
   // letter: when folded it is as tall as one half
-  const pw = 322,
-    ph = 186,
-    lx = lerp(ex, 0, leave),
-    lz = lerp(1, 1.22, leave),
-    ly = lerp(ey + T0 + 12 - up * 176, -ph * lz * 0.98, leave),
-    lr = lerp(er, 0.025, leave);
+  const pw = 322;
+  const ph = 186;
+  const lx = lerp(ex, 0, leave);
+  const lz = lerp(1, 1.22, leave);
+  const ly = lerp(ey + T0 + 12 - up * 176, -ph * lz * 0.98, leave);
+  const lr = lerp(er, 0.025, leave);
   const letter = () => {
     g.save();
     g.translate(lx, ly);
@@ -145,10 +145,10 @@ function sceneLetter(st: Stage, t: number) {
     g.quadraticCurveTo(0, 137, 54, 143);
     g.stroke();
     // the lower half turns around the fold: -1 on top of the upper half, 1 open
-    const e = 1 - Math.abs(open),
-      y = ph + ph * open,
-      x = (pw / 2) * (1 + 0.13 * e),
-      q = new Path2D(`M${-pw / 2},${ph} L${pw / 2},${ph} L${x},${y} L${-x},${y} Z`);
+    const e = 1 - Math.abs(open);
+    const y = ph + ph * open;
+    const x = (pw / 2) * (1 + 0.13 * e);
+    const q = new Path2D(`M${-pw / 2},${ph} L${pw / 2},${ph} L${x},${y} L${-x},${y} Z`);
     if (Math.abs(open) > 0.01) {
       draw(
         q,
@@ -222,8 +222,8 @@ function sceneLetter(st: Stage, t: number) {
         if (crack > 0) g.clip();
         const q = new Path2D();
         for (let i = 0; i <= 40; i++) {
-          const z = (i / 40) * TAU,
-            R = 42 + 2.6 * sin(z * 7) + 2 * sin(z * 4 + 1);
+          const z = (i / 40) * TAU;
+          const R = 42 + 2.6 * sin(z * 7) + 2 * sin(z * 4 + 1);
           q.lineTo(cos(z) * R, sin(z) * R);
         }
         draw(q, REDLO);
@@ -258,12 +258,12 @@ function sceneLetter(st: Stage, t: number) {
 /* h = hand, el = elbow, top = shoulder height. All for the right side, sgn mirrors to the left. */
 function gripArm(pen: Pen, h: Pt, el: Pt, top: number, sgn: number) {
   const g = pen.g;
-  const k = 2.7,
-    e = pt(el.x / k, el.y / k),
-    w = pt(h.x / k, h.y / k),
-    sh = pt(205 / k, top / k),
-    a = Math.atan2(w.y - e.y, w.x - e.x),
-    wr = pt(w.x - cos(a) * 16, w.y - sin(a) * 16);
+  const k = 2.7;
+  const e = pt(el.x / k, el.y / k);
+  const w = pt(h.x / k, h.y / k);
+  const sh = pt(205 / k, top / k);
+  const a = Math.atan2(w.y - e.y, w.x - e.x);
+  const wr = pt(w.x - cos(a) * 16, w.y - sin(a) * 16);
   g.save();
   g.scale(sgn * k, k);
   pen.limb(
@@ -320,9 +320,9 @@ function gripArm(pen: Pen, h: Pt, el: Pt, top: number, sgn: number) {
 
 function sceneBelt(st: Stage, t: number) {
   const { g, pen, cam, fill, X0, Y0 } = st;
-  const pull = seg(t, 1.25, 1.6, out),
-    rel = seg(t, 2.5, 3.1),
-    jolt = t > 1.5 ? Math.exp(-(t - 1.5) * 7) * sin((t - 1.5) * 42) * 7 : 0;
+  const pull = seg(t, 1.25, 1.6, out);
+  const rel = seg(t, 2.5, 3.1);
+  const jolt = t > 1.5 ? Math.exp(-(t - 1.5) * 7) * sin((t - 1.5) * 42) * 7 : 0;
   cam(1.02 + t * 0.02, 0, jolt);
   fill('#3a1a1a');
   radial(g, 0, -60, 760, [
@@ -370,10 +370,10 @@ function sceneBelt(st: Stage, t: number) {
     10,
   );
   // belt
-  const q = lerp(8, 0, pull),
-    bt = new Path2D(
-      `M-214,${-44 - q} Q0,${-22 - q} 214,${-44 - q} L216,${36 + q} Q0,${58 + q} -216,${36 + q} Z`,
-    );
+  const q = lerp(8, 0, pull);
+  const bt = new Path2D(
+    `M-214,${-44 - q} Q0,${-22 - q} 214,${-44 - q} L216,${36 + q} Q0,${58 + q} -216,${36 + q} Z`,
+  );
   pen.shape(
     bt,
     { lo: WHITE },
@@ -389,14 +389,14 @@ function sceneBelt(st: Stage, t: number) {
   );
   // belt ends: loose, pulled tight, finally hanging
   const A = (s: number) =>
-      curve(
-        pt(0, 6),
-        pt(s * 70, lerp(-40, -6, pull)),
-        pt(s * lerp(70, 150, pull), lerp(60, -10, pull)),
-        pt(s * lerp(120, 236, pull), lerp(18, -16, pull)),
-        8,
-      ),
-    hand = (s: number) => pt(s * lerp(120, 236, pull), lerp(18, -16, pull));
+    curve(
+      pt(0, 6),
+      pt(s * 70, lerp(-40, -6, pull)),
+      pt(s * lerp(70, 150, pull), lerp(60, -10, pull)),
+      pt(s * lerp(120, 236, pull), lerp(18, -16, pull)),
+      8,
+    );
+  const hand = (s: number) => pt(s * lerp(120, 236, pull), lerp(18, -16, pull));
   const tail = (s: number) => {
     const h = hand(s);
     return A(s).concat(
@@ -409,12 +409,12 @@ function sceneBelt(st: Stage, t: number) {
       ).slice(1),
     );
   };
-  const sw = sin(t * 4) * 8 * (1 - seg(t, 3, 4)),
-    hang = (s: number) =>
-      curve(pt(0, 10), pt(s * 44, 40), pt(s * (48 + sw), 150), pt(s * (36 + sw * 1.5), 330), 15);
+  const sw = sin(t * 4) * 8 * (1 - seg(t, 3, 4));
+  const hang = (s: number) =>
+    curve(pt(0, 10), pt(s * 44, 40), pt(s * (48 + sw), 150), pt(s * (36 + sw * 1.5), 330), 15);
   const rib = (s: number) => {
-    const a = tail(s),
-      b = hang(s);
+    const a = tail(s);
+    const b = hang(s);
     return a.map((p, i) => {
       const e = clamp(rel * 1.25 - i * 0.015);
       return mix(p, b[i], both(e));
@@ -451,10 +451,10 @@ function sceneBelt(st: Stage, t: number) {
   pen.line(INK, 2, [-3, -12], [6, 12]);
   g.restore();
   // the grip releases and the hands lower to the sides
-  const down = seg(t, 2.5, 3.3),
-    top = -Math.max(430, Y0 + 40);
-  const grip = pt(lerp(120, 236, pull), lerp(18, -16, pull)),
-    bend = pt(lerp(300, 345, pull), lerp(-165, -195, pull));
+  const down = seg(t, 2.5, 3.3);
+  const top = -Math.max(430, Y0 + 40);
+  const grip = pt(lerp(120, 236, pull), lerp(18, -16, pull));
+  const bend = pt(lerp(300, 345, pull), lerp(-165, -195, pull));
   for (const s of [-1, 1]) gripArm(pen, mix(grip, pt(292, 205), down), mix(bend, pt(306, -70), down), top, s);
   cam();
   radial(g, 0, 0, Math.hypot(X0, Y0) * 1.05, [
@@ -484,14 +484,14 @@ const STAND = P({
 });
 /* A separate Raito, so the headband always starts from the same position */
 function makeFace(st: Stage): Draw {
-  const raito = new Raito(),
-    band = raito.band;
+  const raito = new Raito();
+  const band = raito.band;
   let faceReady = false;
   return (t, dt, time) => {
     const { g, pen, cam, fill, X0, Y0 } = st;
     const { mist } = sprites();
-    const tug = seg(t, 0.5, 0.75, out) * (1 - seg(t, 1.25, 1.45)),
-      p = { ...STAND, head: 0.13 - 0.1 * seg(t, 1.9, 2.5) - tug * 0.07 };
+    const tug = seg(t, 0.5, 0.75, out) * (1 - seg(t, 1.25, 1.45));
+    const p = { ...STAND, head: 0.13 - 0.1 * seg(t, 1.9, 2.5) - tug * 0.07 };
     const eyeOpen = (raito.eyeOpen = seg(t, 2, 2.28, out));
     const s = solve(B, p, time);
     const tie = tieAt(s);
@@ -556,12 +556,12 @@ function makeFace(st: Stage): Draw {
 function sceneHall(st: Stage, t: number) {
   const { g, pen, cam, fill, X0, Y0 } = st;
   const { glow, mist, lamp: lampImg } = sprites();
-  const go = t * 0.62,
-    lit = 0.75 + t * 0.09,
-    bob = sin(t * 14.4) * 2;
+  const go = t * 0.62;
+  const lit = 0.75 + t * 0.09;
+  const bob = sin(t * 14.4) * 2;
   cam(1 + t * 0.05, 0, bob * 0.4);
-  const vx = 0,
-    vy = -70;
+  const vx = 0;
+  const vy = -70;
   fill('#14080b');
   radial(g, vx, vy, Math.max(X0, Y0) * 1.5, [
     [0, '#ffdba6'],
@@ -571,13 +571,13 @@ function sceneHall(st: Stage, t: number) {
     [1, '#14080b'],
   ]);
   const R = 2; // corridor dimensions at distance 1
-  const w = 330 * R * 0.6,
-    fl = 330,
-    ce = -430 * Math.max(1, Y0 / 400);
+  const w = 330 * R * 0.6;
+  const fl = 330;
+  const ce = -430 * Math.max(1, Y0 / 400);
   // corridor point on screen: x sideways, y height, z distance
-  const at3 = (x: number, y: number, z: number): [number, number] => [x / z, vy + y / z],
-    NEAR = 0.2,
-    FAR = 9;
+  const at3 = (x: number, y: number, z: number): [number, number] => [x / z, vy + y / z];
+  const NEAR = 0.2;
+  const FAR = 9;
   // ceiling, walls and floor meet along the whole length
   let q = g.createLinearGradient(0, vy + ce / FAR, 0, -Y0);
   q.addColorStop(0, '#8a4836');
@@ -627,8 +627,8 @@ function sceneHall(st: Stage, t: number) {
   for (let i = 14; i >= 0; i--) {
     const z = 0.55 + i * 0.62 - (go % 0.62);
     if (z < 0.5) continue;
-    const k = 1 / z,
-      y = vy + fl * k;
+    const k = 1 / z;
+    const y = vy + fl * k;
     if (y < Y0 * 1.6) {
       g.strokeStyle = '#1d0c0e90';
       g.lineWidth = 5 * k;
@@ -640,13 +640,13 @@ function sceneHall(st: Stage, t: number) {
     const j = i + Math.floor(go / 0.62);
     if (j % 2) continue;
     // pair of pillars and a ceiling beam
-    const dark = clamp((5 - z) / 4),
-      tone = (m: number) =>
-        `rgb(${Math.round(lerp(128, 46, dark) * m)},${Math.round(lerp(66, 21, dark) * m)},${Math.round(lerp(50, 20, dark) * m)})`;
-    const top = vy + ce * k,
-      pw = 40,
-      bh = 46,
-      back = z + 0.14; // pillar width, beam height and back edge
+    const dark = clamp((5 - z) / 4);
+    const tone = (m: number) =>
+      `rgb(${Math.round(lerp(128, 46, dark) * m)},${Math.round(lerp(66, 21, dark) * m)},${Math.round(lerp(50, 20, dark) * m)})`;
+    const top = vy + ce * k;
+    const pw = 40;
+    const bh = 46;
+    const back = z + 0.14; // pillar width, beam height and back edge
     for (const s of [-1, 1]) {
       g.fillStyle = tone(1.45);
       quad(
@@ -663,9 +663,9 @@ function sceneHall(st: Stage, t: number) {
     g.fillStyle = tone(0.7);
     quad(at3(-w, ce, z), at3(w, ce, z), at3(w, ce + bh, z), at3(-w, ce + bh, z));
     for (const s of [-1, 1]) {
-      const x = s * (w - 92) * k,
-        ly = vy - 205 * k,
-        a = clamp((z - 0.62) * 5);
+      const x = s * (w - 92) * k;
+      const ly = vy - 205 * k;
+      const a = clamp((z - 0.62) * 5);
       g.globalAlpha = a;
       g.strokeStyle = INK;
       g.lineWidth = 3 * k;
@@ -714,10 +714,10 @@ function sceneHall(st: Stage, t: number) {
 }
 
 /* ---------- 5. Doors and logo ---------- */
-const LOGO_AT = 6.2,
-  DW = 214,
-  DT = -292,
-  DB = 214; // doorway: half width, top edge, floor
+const LOGO_AT = 6.2;
+const DW = 214;
+const DT = -292;
+const DB = 214; // doorway: half width, top edge, floor
 /* one door leaf drawn in advance, x: 0 = hinge, DW = centre seam */
 const makeLeaf = () =>
   sprite(DW * 2, (DB - DT) * 2, (k) => {
@@ -769,32 +769,32 @@ const makeLeaf = () =>
   });
 function door(pen: Pen, leaf: HTMLCanvasElement, s: number, th: number) {
   const g = pen.g; // turns away, the far edge gets smaller
-  const n = 36,
-    vy = -20,
-    at1 = (u: number) => {
-      const f = 1 / (1 + (DW * u * sin(th)) / 760);
-      return [s * (DW - DW * u * cos(th)) * f, vy + (DT - vy) * f, vy + (DB - vy) * f];
-    };
+  const n = 36;
+  const vy = -20;
+  const at1 = (u: number) => {
+    const f = 1 / (1 + (DW * u * sin(th)) / 760);
+    return [s * (DW - DW * u * cos(th)) * f, vy + (DT - vy) * f, vy + (DB - vy) * f];
+  };
   for (let i = 0; i < n; i++) {
-    const a = at1(i / n),
-      b = at1((i + 1) / n),
-      x = Math.min(a[0], b[0]),
-      w = Math.abs(b[0] - a[0]) + 0.8,
-      sw = leaf.width / n;
+    const a = at1(i / n);
+    const b = at1((i + 1) / n);
+    const x = Math.min(a[0], b[0]);
+    const w = Math.abs(b[0] - a[0]) + 0.8;
+    const sw = leaf.width / n;
     g.save();
     g.translate(s > 0 ? x + w : x, 0);
     g.scale(s > 0 ? -1 : 1, 1);
     g.drawImage(leaf, i * sw, 0, sw, leaf.height, 0, (a[1] + b[1]) / 2, w, (a[2] + b[2] - a[1] - b[1]) / 2);
     g.restore();
   }
-  const a = at1(0),
-    b = at1(1);
+  const a = at1(0);
+  const b = at1(1);
   pen.poly(`rgba(13,6,9,${0.55 * sin(th)})`, [a[0], a[1]], [b[0], b[1]], [b[0], b[2]], [a[0], a[2]]);
 }
 
 function makeDoors(st: Stage): Draw {
-  const leaf = makeLeaf(),
-    arena = new Arena();
+  const leaf = makeLeaf();
+  const arena = new Arena();
   let fits = -1;
   return (t, _dt, time) => {
     if (fits !== st.fits) {
@@ -820,23 +820,23 @@ function sceneDoors(st: Stage, leaf: HTMLCanvasElement, arena: Arena, t: number,
   const { glow, lamp: lampImg } = sprites();
   /* 0–1 Raito stands in front of the closed doors, 1–2.6 the doors open, 2.6–3.6 he walks in,
      3.6–5.5 climbs the stairs and 5.5–6 steps onto the stage */
-  const th = seg(t, 1, 2.7) * 1.42,
-    gap = seg(t, 1, 1.5),
-    into = clamp((t - 2.6) / 3.4),
-    go = both(into),
-    hit = t - LOGO_AT,
-    sh = hit > 0 && !calm.matches ? Math.exp(-hit * 7) * 10 : 0;
-  const zEnd = Math.max((X0 * 1.15) / DW, (Y0 * 1.15) / DB),
-    z = lerp(1 + 0.03 * seg(t, 0, 2.6), zEnd, inn(seg(t, 2.9, 4.5, (x: number) => x)));
-  const ox = sh * sin(hit * 70),
-    oy = sh * cos(hit * 57);
+  const th = seg(t, 1, 2.7) * 1.42;
+  const gap = seg(t, 1, 1.5);
+  const into = clamp((t - 2.6) / 3.4);
+  const go = both(into);
+  const hit = t - LOGO_AT;
+  const sh = hit > 0 && !calm.matches ? Math.exp(-hit * 7) * 10 : 0;
+  const zEnd = Math.max((X0 * 1.15) / DW, (Y0 * 1.15) / DB);
+  const z = lerp(1 + 0.03 * seg(t, 0, 2.6), zEnd, inn(seg(t, 2.9, 4.5, (x: number) => x)));
+  const ox = sh * sin(hit * 70);
+  const oy = sh * cos(hit * 57);
   // foot position on screen and in the arena: the camera moves the arena so that each step lands on the stairs and the stage
-  const feet = lerp(DB + 66, Y0 * 0.3 + 145, go),
-    ON_STAGE = 30,
-    linear = (x: number) => x;
+  const feet = lerp(DB + 66, Y0 * 0.3 + 145, go);
+  const ON_STAGE = 30;
+  const linear = (x: number) => x;
   const followRaito = () => {
-    const at = lerp(lerp(STAIRS.bottom, STAIRS.top, seg(t, 3.6, 5.5, linear)), ON_STAGE, seg(t, 5.5, 6)),
-      S = arenaScale(st.W, st.H);
+    const at = lerp(lerp(STAIRS.bottom, STAIRS.top, seg(t, 3.6, 5.5, linear)), ON_STAGE, seg(t, 5.5, 6));
+    const S = arenaScale(st.W, st.H);
     arena.shift = (feet - (Y0 * 0.3 + 145)) * st.U - (at - ON_STAGE) * S;
   };
   // the arena through the doorway
@@ -978,10 +978,10 @@ function sceneDoors(st: Stage, leaf: HTMLCanvasElement, arena: Arena, t: number,
   if (hit > 0 && hit < 1.2) {
     const r = rng(9);
     for (let i = 0; i < 26; i++) {
-      const a = r() * TAU,
-        v = 150 + r() * 260,
-        e = out(clamp(hit / 1.1)),
-        z = (4 + r() * 9) * (1 - e);
+      const a = r() * TAU;
+      const v = 150 + r() * 260;
+      const e = out(clamp(hit / 1.1));
+      const z = (4 + r() * 9) * (1 - e);
       g.fillStyle = i % 3 ? '#f1dfc2' : RED;
       g.beginPath();
       g.arc(cos(a) * (120 + v * e), -Y0 * 0.38 + sin(a) * (40 + v * 0.6 * e), z, 0, TAU);
@@ -992,8 +992,8 @@ function sceneDoors(st: Stage, leaf: HTMLCanvasElement, arena: Arena, t: number,
   if (!el) return;
   el.style.visibility = hit > -0.16 ? 'visible' : 'hidden';
   if (hit > -0.16) {
-    const e = clamp((hit + 0.16) / 0.16),
-      z = hit < 0 ? lerp(3.2, 1, inn(e)) : 1 + 0.06 * Math.exp(-hit * 9) * cos(hit * 30);
+    const e = clamp((hit + 0.16) / 0.16);
+    const z = hit < 0 ? lerp(3.2, 1, inn(e)) : 1 + 0.06 * Math.exp(-hit * 9) * cos(hit * 30);
     el.style.opacity = String(e);
     el.style.transform = `translate(-50%,-50%) translate(${sh * sin(hit * 64)}px,${sh * cos(hit * 71)}px) scale(${z}) rotate(${(1 - e) * -7}deg)`;
   }

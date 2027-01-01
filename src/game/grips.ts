@@ -25,11 +25,11 @@ export const BLOWS: readonly { at: number; part: 'nw' | 'fw' }[] = [
 
 /* Moves the near (n) or far (f) hand to q with weight k. q is in the fighter's own coordinates. */
 function reach(who: Fighter<RaitoMove> | Rival, p: Pose, hand: 'n' | 'f', q: Pt, k: number): Pose {
-  const { chest, pel } = who.pose,
-    u = p.rot ? turn(pel, q, -p.rot) : q,
-    v = p.rot ? turn(pel, chest, -p.rot) : chest,
-    x = u.x - v.x,
-    y = u.y - v.y;
+  const { chest, pel } = who.pose;
+  const u = p.rot ? turn(pel, q, -p.rot) : q;
+  const v = p.rot ? turn(pel, chest, -p.rot) : chest;
+  const x = u.x - v.x;
+  const y = u.y - v.y;
   return hand === 'n'
     ? { ...p, nhx: lerp(p.nhx, x, k), nhy: lerp(p.nhy, y, k) }
     : { ...p, fhx: lerp(p.fhx, x, k), fhy: lerp(p.fhy, y, k) };
@@ -42,27 +42,27 @@ export function connect(raito: Raito, rival: Rival, time: number) {
     return;
   }
   let p = raito.posed;
-  const d = p.dir,
-    t = raito.elapsed,
-    lock = raito.doing === 'lock';
+  const d = p.dir;
+  const t = raito.elapsed;
+  const lock = raito.doing === 'lock';
   // from the stage to RaitoZ's coordinates and back, and between the stage and the opponent
-  const toRaito = (q: Pt) => pt((q.x - raito.x) * d, q.y),
-    fromRaito = (q: Pt) => pt(q.x * d + raito.x, q.y),
-    flip = (q: Pt) => pt(rival.gap / 2 - q.x, q.y);
+  const toRaito = (q: Pt) => pt((q.x - raito.x) * d, q.y);
+  const fromRaito = (q: Pt) => pt(q.x * d + raito.x, q.y);
+  const flip = (q: Pt) => pt(rival.gap / 2 - q.x, q.y);
   if (p.gk) {
     // hands behind the thighs
-    const o = rival.pose,
-      n = flip(mix(o.nh, o.nk, 0.5)),
-      f = flip(mix(o.fh, o.fk, 0.55));
+    const o = rival.pose;
+    const n = flip(mix(o.nh, o.nk, 0.5));
+    const f = flip(mix(o.fh, o.fk, 0.55));
     p = reach(raito, p, 'n', toRaito(pt(n.x + 30, n.y + 8)), p.gk);
     p = reach(raito, p, 'f', toRaito(pt(f.x + 36, f.y)), p.gk);
     raito.repose(p, time);
   }
   if (p.pk) {
     // hands press the chest or punch the face
-    const c = flip(rival.pose.chest),
-      h = flip(rival.pose.head),
-      face = toRaito(pt(h.x - 34, h.y - 44));
+    const c = flip(rival.pose.chest);
+    const h = flip(rival.pose.head);
+    const face = toRaito(pt(h.x - 34, h.y - 44));
     p = reach(raito, p, 'n', toRaito(pt(c.x - 44, c.y - 44)), p.pk * (1 - p.un));
     p = reach(raito, p, 'f', toRaito(pt(c.x - 6, c.y - 52)), p.pk * (1 - p.uf));
     p = reach(raito, p, 'n', face, p.hn);
@@ -71,34 +71,34 @@ export function connect(raito: Raito, rival: Rival, time: number) {
   }
   if (p.lk) {
     // the wrist is between RaitoZ's hands: far fist behind it, near fist in front
-    const w = fromRaito(raito.pose.fw),
-      s = rival.pose.fs,
-      q = flip(pt(w.x - 8, w.y)),
-      x = q.x - s.x,
-      y = q.y - s.y,
-      l = Math.hypot(x, y) || 1;
+    const w = fromRaito(raito.pose.fw);
+    const s = rival.pose.fs;
+    const q = flip(pt(w.x - 8, w.y));
+    const x = q.x - s.x;
+    const y = q.y - s.y;
+    const l = Math.hypot(x, y) || 1;
     // in the arm lock the arm is pulled straight, whatever its length
     const pull = lock ? lerp(1, rival.reach / l, seg(t, 1.04, 1.24)) : 1;
     rival.repose(reach(rival, rival.posed, 'f', pt(s.x + x * pull, s.y + y * pull), p.lk), time);
   }
   if (p.ck) {
     // elbow under the chin, forearm behind the neck
-    const o = rival.pose,
-      s = raito.pose,
-      n = flip(o.neck),
-      h = flip(o.head),
-      k = p.ck,
-      e = toRaito(pt(n.x - 26, n.y + 16)),
-      a = Math.atan2(e.y - s.ns.y, e.x - s.ns.x);
+    const o = rival.pose;
+    const s = raito.pose;
+    const n = flip(o.neck);
+    const h = flip(o.head);
+    const k = p.ck;
+    const e = toRaito(pt(n.x - 26, n.y + 16));
+    const a = Math.atan2(e.y - s.ns.y, e.x - s.ns.x);
     s.ne = mix(s.ne, pt(s.ns.x + Math.cos(a) * B.upper, s.ns.y + Math.sin(a) * B.upper), k);
     s.nw = mix(s.nw, toRaito(pt(n.x + 40, n.y - 22)), k);
     const q = raito.solveAt(reach(raito, p, 'f', toRaito(pt(h.x + 34, h.y - 44)), k), time, 0);
     s.fe = q.fe;
     s.fw = q.fw;
     // the opponent holds the choking arm and taps it to give up
-    const g = clamp((rival.elapsed - 0.7) / 0.3) * k,
-      to = fromRaito(mix(s.ns, s.ne, 0.86)),
-      tp = rival.posed.tp;
+    const g = clamp((rival.elapsed - 0.7) / 0.3) * k;
+    const to = fromRaito(mix(s.ns, s.ne, 0.86));
+    const tp = rival.posed.tp;
     if (g > 0)
       rival.repose(
         reach(rival, rival.posed, 'n', flip(pt(to.x - 10 - tp * 58, to.y - 14 + tp * 6)), g),
@@ -131,16 +131,16 @@ function follow(raito: Raito, rival: Rival, time: number) {
 
 /* Draws both fighters. asRaito and asRival set the coordinates of each one. */
 export function drawHold(g: Ctx, raito: Raito, rival: Rival, asRaito: () => void, asRival: () => void) {
-  const m = raito.doing,
-    t = raito.elapsed,
-    R = (draw: () => void) => {
-      asRaito();
-      draw();
-    },
-    O = () => {
-      asRival();
-      rival.draw(g);
-    };
+  const m = raito.doing;
+  const t = raito.elapsed;
+  const R = (draw: () => void) => {
+    asRaito();
+    draw();
+  };
+  const O = () => {
+    asRival();
+    rival.draw(g);
+  };
   const part = (q: Parts) => R(() => raito.drawParts(g, q));
   const rivalPart = (q: RivalParts) => {
     asRival();
@@ -178,8 +178,8 @@ export function drawHold(g: Ctx, raito: Raito, rival: Rival, asRaito: () => void
     }
     if (t >= 0.9) R(() => raito.drawNearLeg(g));
   } else if ((m === 'throw' || m === 'lock') && raito.posed.lk > 0.5) {
-    const s = raito.pose,
-      rest: Parts = { nl: true, bo: true, he: true };
+    const s = raito.pose;
+    const rest: Parts = { nl: true, bo: true, he: true };
     if (t < LIFTED) {
       // the arm comes over the shoulder, below the head
       O();

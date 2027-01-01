@@ -6,14 +6,14 @@ import { gait } from '../raitoBack';
 import { Rival } from '../Rival';
 import type { Exchange } from '../Rival';
 
-const sin = Math.sin,
-  cos = Math.cos;
+const sin = Math.sin;
+const cos = Math.cos;
 
 /* ---------- Colours: near side and far side ---------- */
-const HGI: Tones = { lo: '#a9b1c6', mid: '#e6e9f2', hi: '#ffffff' },
-  HGIF: Tones = { lo: '#8790a8', mid: '#bcc4d6', hi: '#d9deea' };
-const HSK: Tones = { lo: '#a86a45', mid: '#e6ae82', hi: '#fad3ac' },
-  HSKF: Tones = { lo: '#8d5838', mid: '#c48c62', hi: '#dca97e' };
+const HGI: Tones = { lo: '#a9b1c6', mid: '#e6e9f2', hi: '#ffffff' };
+const HGIF: Tones = { lo: '#8790a8', mid: '#bcc4d6', hi: '#d9deea' };
+const HSK: Tones = { lo: '#a86a45', mid: '#e6ae82', hi: '#fad3ac' };
+const HSKF: Tones = { lo: '#8d5838', mid: '#c48c62', hi: '#dca97e' };
 
 /* ---------- Measurements, poses and moves ---------- */
 /* Same skeleton as RaitoZ, longer legs and a narrower body */
@@ -565,9 +565,9 @@ const HIT_AT: Record<string, [number, number]> = { axe: [4, 22], round: [40, -14
 /* ---------- Introduction ---------- */
 /* Steps into the light, the feet do not slide */
 function walkPose(u: number): Pose {
-  const n = gait(u),
-    f = gait(u + 0.5),
-    c = cos(TAU * u);
+  const n = gait(u);
+  const f = gait(u + 0.5);
+  const c = cos(TAU * u);
   return HP({
     px: 0,
     py: -303 - 3 * cos(2 * TAU * (u - 0.3)),
@@ -651,8 +651,8 @@ export class Haneul extends Rival {
     if (this.move === 'side') s.head.x += 4 * clamp((p.yaw - 1.3) / 1.1); // the chin stays behind the shoulder
     if (this.move === 'back') {
       // knees and elbows bend the way the body faces
-      const k = clamp(sin(p.hyaw) * 1.16, -1, 1),
-        e = -clamp(sin(p.yaw) * 1.18, -1, 1);
+      const k = clamp(sin(p.hyaw) * 1.16, -1, 1);
+      const e = -clamp(sin(p.yaw) * 1.18, -1, 1);
       [s.nk, s.na] = ik(s.nh, pt(p.nax, p.nay), HB.thigh, HB.shin, k);
       [s.fk, s.fa] = ik(s.fh, pt(p.fax, p.fay), HB.thigh, HB.shin, k);
       [s.ne, s.nw] = ik(s.ns, pt(s.chest.x + p.nhx, s.chest.y + p.nhy), HB.upper, HB.fore, e);
@@ -677,8 +677,8 @@ export class Haneul extends Rival {
 
   hitPoint(s: Solved) {
     if (this.move === 'jab') return pt(s.fw.x + 36, s.fw.y);
-    const f = this.kickingFoot(s),
-      [x, y] = HIT_AT[this.move ?? ''] ?? [32, -6];
+    const f = this.kickingFoot(s);
+    const [x, y] = HIT_AT[this.move ?? ''] ?? [32, -6];
     return pt(f.x + x, f.y + y);
   }
 
@@ -695,14 +695,14 @@ export class Haneul extends Rival {
   /* ---------- Body parts. The torso uses RaitoZ's widths, like the sample. ---------- */
   private torso(s: Solved) {
     const g = this.g;
-    const { yaw, hyaw } = s.p,
-      T = B.torso + s.b * 2,
-      C = B.chest;
+    const { yaw, hyaw } = s.p;
+    const T = B.torso + s.b * 2;
+    const C = B.chest;
     const wd = (w: number, d: number, y: number) => Math.hypot(w * cos(y), d * sin(y));
-    const ch = wd(B.sw + 8, B.sd + 4, yaw) * (1 + s.b * 0.018),
-      wa = wd(44, 37, lerp(yaw, hyaw, 0.5));
-    const fx = sin(yaw) * 0.72 * ch,
-      wx = sin(hyaw) * 0.62 * wa; // centre line of the chest and waist
+    const ch = wd(B.sw + 8, B.sd + 4, yaw) * (1 + s.b * 0.018);
+    const wa = wd(44, 37, lerp(yaw, hyaw, 0.5));
+    const fx = sin(yaw) * 0.72 * ch;
+    const wx = sin(hyaw) * 0.62 * wa; // centre line of the chest and waist
     this.at(s.pel, s.ln, () => {
       // chest
       const t = new Path2D();
@@ -733,8 +733,8 @@ export class Haneul extends Rival {
         this.line(INK, 2.4, [wa - 4, -34], [wa * 0.7, -44, wa * 0.62, -58]);
       });
       // the neck stays inside the collar: back collar, neck, skin in the neckline, lapels on top
-      const nx = fx * 0.35,
-        top = -T - 15;
+      const nx = fx * 0.35;
+      const top = -T - 15;
       const lap = (a: [number, number], b: [number, number], c: [number, number], d?: number) => {
         g.lineCap = 'round';
         for (const [col, w] of [
@@ -751,18 +751,18 @@ export class Haneul extends Rival {
         if (d) this.line('#565a70', 2, [a[0] + d, a[1]], [b[0] + d, b[1], c[0] + d, c[1]]);
       };
       if (yaw <= 1.85) lap([nx - 21, top], [nx, top - 16], [nx + 23, top]);
-      const hx = s.head.x - s.pel.x,
-        hy = s.head.y - s.pel.y,
-        c = cos(s.ln),
-        n = sin(s.ln); // head in torso coordinates
-      const r = s.ha - s.ln,
-        m = this.turned(s) ? -1 : 1,
-        Q = (x: number, y: number): [number, number] => [
-          hx * c + hy * n + m * x * cos(r) - y * sin(r),
-          hy * c - hx * n + m * x * sin(r) + y * cos(r),
-        ],
-        nb = yaw > 1.85 ? lerp(nx, hx * c + hy * n, 0.5) : nx,
-        nk = new Path2D(); // the neck starts from the nape and stays inside the collar
+      const hx = s.head.x - s.pel.x;
+      const hy = s.head.y - s.pel.y;
+      const c = cos(s.ln);
+      const n = sin(s.ln); // head in torso coordinates
+      const r = s.ha - s.ln;
+      const m = this.turned(s) ? -1 : 1;
+      const Q = (x: number, y: number): [number, number] => [
+        hx * c + hy * n + m * x * cos(r) - y * sin(r),
+        hy * c - hx * n + m * x * sin(r) + y * cos(r),
+      ];
+      const nb = yaw > 1.85 ? lerp(nx, hx * c + hy * n, 0.5) : nx;
+      const nk = new Path2D(); // the neck starts from the nape and stays inside the collar
       nk.moveTo(...Q(-24, -34));
       nk.quadraticCurveTo(...Q(-22, -14), nb - m * 19, -T + 4);
       nk.lineTo(nb + m * 20, -T + 4);
@@ -806,8 +806,8 @@ export class Haneul extends Rival {
 
   /* Belt knot and ends */
   private knot(s: Solved) {
-    const v = s.p.px * 0.004,
-      w = sin(s.time * 3.1);
+    const v = s.p.px * 0.004;
+    const w = sin(s.time * 3.1);
     this.at(s.knot, 0, () => {
       for (const [d, l, k] of [
         [-0.22, 78, 1],
@@ -843,18 +843,18 @@ export class Haneul extends Rival {
     const g = this.g;
     this.at(s.head, s.ha, () => {
       const F = (c: string, d: string) => {
-          g.fillStyle = c;
-          g.fill(new Path2D(d));
-        },
-        L = (c: string, w: number, d: string) => {
-          g.strokeStyle = c;
-          g.lineWidth = w;
-          g.lineCap = 'round';
-          g.stroke(new Path2D(d));
-        };
-      const HD = '#15141b',
-        HM = '#2a2a38',
-        HL = '#4d5068';
+        g.fillStyle = c;
+        g.fill(new Path2D(d));
+      };
+      const L = (c: string, w: number, d: string) => {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.stroke(new Path2D(d));
+      };
+      const HD = '#15141b';
+      const HM = '#2a2a38';
+      const HL = '#4d5068';
       this.shape(
         new Path2D(
           'M32,-72 C36,-66 37,-60 36,-54 C36,-50 33,-48 34,-45 C37,-41 43,-36 46,-31 C47,-27 42,-26 37,-26 C37,-24 41,-22 41,-19 C41,-17 38,-16 37,-15 C40,-14 40,-10 37,-8 C36,-6 38,-3 38,1 C38,7 32,10 25,9 C15,8 5,3 -3,-5 C-7,-9 -9,-14 -10,-19 L-27,-27 C-36,-40 -37,-60 -32,-76 C-20,-98 20,-98 32,-72 Z',
@@ -919,8 +919,8 @@ export class Haneul extends Rival {
   }
 
   private head(s: Solved) {
-    const g = this.g,
-      pain = this.pain;
+    const g = this.g;
+    const pain = this.pain;
     if (s.p.yaw > 1.3 && (this.move === 'side' || this.move === 'round')) {
       this.profile(s);
       return;
@@ -930,20 +930,20 @@ export class Haneul extends Rival {
       s.ha,
       () => {
         const F = (c: string, d: string) => {
-            g.fillStyle = c;
-            g.fill(new Path2D(d));
-          },
-          L = (c: string, w: number, d: string) => {
-            g.strokeStyle = c;
-            g.lineWidth = w;
-            g.lineCap = 'round';
-            g.stroke(new Path2D(d));
-          };
-        const BR = '#8a4b2e',
-          W2 = '#b5744c',
-          HD = '#15141b',
-          HM = '#2a2a38',
-          HL = '#4d5068';
+          g.fillStyle = c;
+          g.fill(new Path2D(d));
+        };
+        const L = (c: string, w: number, d: string) => {
+          g.strokeStyle = c;
+          g.lineWidth = w;
+          g.lineCap = 'round';
+          g.stroke(new Path2D(d));
+        };
+        const BR = '#8a4b2e';
+        const W2 = '#b5744c';
+        const HD = '#15141b';
+        const HM = '#2a2a38';
+        const HL = '#4d5068';
         // the head as one shape: narrow jaw, smooth nape
         this.shape(
           new Path2D(
@@ -1070,8 +1070,8 @@ export class Haneul extends Rival {
   }
 
   private kickLeg(h: Pt, k: Pt, a: Pt, c: Tones, sk: Tones, kind: 'edge' | 'top') {
-    const d = Math.atan2(a.y - k.y, a.x - k.x),
-      hem = mix(k, a, 0.87);
+    const d = Math.atan2(a.y - k.y, a.x - k.x);
+    const hem = mix(k, a, 0.87);
     this.limb(
       [
         [mix(k, a, 0.6), 12],
@@ -1095,8 +1095,8 @@ export class Haneul extends Rival {
   /* Jacket tail from behind: one flap from the belt down, no slit and nothing around the legs.
      Its lower edge is a single curve from one thigh to the other, the legs come out from under it. */
   private tail(s: Solved) {
-    const w = pt(s.pel.x + sin(s.ln) * 20, s.pel.y - cos(s.ln) * 20),
-      P: Pt[] = [];
+    const w = pt(s.pel.x + sin(s.ln) * 20, s.pel.y - cos(s.ln) * 20);
+    const P: Pt[] = [];
     for (const [q, r] of [
       [w, 36],
       [s.nh, 38],
@@ -1106,16 +1106,16 @@ export class Haneul extends Rival {
     // outer and inner side of each thigh; the kicking (near) thigh is in front of the other one except when the knee hangs behind it
     const turn = s.nk.x < s.nh.x && s.nk.y > s.nh.y ? -1 : 1;
     const side = (h: Pt, k: Pt, o: number) => {
-      const e = mix(h, k, 0.44),
-        d = (40 * o) / (Math.hypot(k.x - h.x, k.y - h.y) || 1),
-        x = (k.x - h.x) * d,
-        y = (k.y - h.y) * d;
+      const e = mix(h, k, 0.44);
+      const d = (40 * o) / (Math.hypot(k.x - h.x, k.y - h.y) || 1);
+      const x = (k.x - h.x) * d;
+      const y = (k.y - h.y) * d;
       return [pt(e.x + y, e.y - x), pt(e.x - y, e.y + x)];
     };
-    const [a, c] = side(s.nh, s.nk, turn),
-      [b, d] = side(s.fh, s.fk, -turn);
-    const q = mix(mix(a, b, 0.5), mix(c, d, 0.5), 1.7),
-      edge: Pt[] = [];
+    const [a, c] = side(s.nh, s.nk, turn);
+    const [b, d] = side(s.fh, s.fk, -turn);
+    const q = mix(mix(a, b, 0.5), mix(c, d, 0.5), 1.7);
+    const edge: Pt[] = [];
     for (let i = 0; i <= 16; i++) edge.push(mix(mix(a, q, i / 16), mix(q, b, i / 16), i / 16));
     P.push(...edge);
     // outline around all the points
@@ -1124,8 +1124,8 @@ export class Haneul extends Rival {
       const o: Pt[] = [];
       for (const n of L) {
         while (o.length > 1) {
-          const u = o[o.length - 2],
-            v = o[o.length - 1];
+          const u = o[o.length - 2];
+          const v = o[o.length - 1];
           if ((v.x - u.x) * (n.y - u.y) - (v.y - u.y) * (n.x - u.x) > 0) break;
           o.pop();
         }
@@ -1134,8 +1134,8 @@ export class Haneul extends Rival {
       o.pop();
       return o;
     };
-    const p = new Path2D(),
-      h = new Path2D();
+    const p = new Path2D();
+    const h = new Path2D();
     [...half(P), ...half([...P].reverse())].forEach((n, i) => (i ? p.lineTo(n.x, n.y) : p.moveTo(n.x, n.y)));
     p.closePath();
     edge.forEach((n, i) => (i ? h.lineTo(n.x, n.y) : h.moveTo(n.x, n.y)));
@@ -1154,9 +1154,9 @@ export class Haneul extends Rival {
       g.lineWidth = 13;
       g.stroke(h); // seam
       for (const k of [0.3, 0.62]) {
-        const n = edge[Math.round(k * 16)],
-          u = mix(s.pel, n, 0.35),
-          v = mix(s.pel, n, 0.72);
+        const n = edge[Math.round(k * 16)];
+        const u = mix(s.pel, n, 0.35);
+        const v = mix(s.pel, n, 0.72);
         this.line(HGI.lo, 3, [u.x, u.y], [(u.x + v.x) / 2 + 5, (u.y + v.y) / 2 + 3, v.x, v.y]);
       }
     });
@@ -1166,11 +1166,11 @@ export class Haneul extends Rival {
   private axeTrail(g: Ctx, s: Solved) {
     const t = this.mt - 0.41;
     if (this.move !== 'axe' || t < 0 || t > 0.28) return;
-    const c = s.fh,
-      a = Math.atan2(s.fa.y - c.y, s.fa.x - c.x),
-      R = Math.hypot(s.fa.x - c.x, s.fa.y - c.y) + 18,
-      e = Math.max(-1.42, a - 1.1),
-      q = new Path2D();
+    const c = s.fh;
+    const a = Math.atan2(s.fa.y - c.y, s.fa.x - c.x);
+    const R = Math.hypot(s.fa.x - c.x, s.fa.y - c.y) + 18;
+    const e = Math.max(-1.42, a - 1.1);
+    const q = new Path2D();
     if (a - e < 0.05) return;
     q.arc(c.x, c.y, R, a - 0.05, e, true);
     q.arc(c.x - 10, c.y + 16, R - 34, e, a - 0.06);
@@ -1195,12 +1195,12 @@ export class Haneul extends Rival {
     }
     const k = (s.time - this.swing) / 0.2;
     if (k > 1) return;
-    const c = this.rightLeg ? s.fh : s.nh,
-      x = F.x - c.x,
-      y = F.y - c.y,
-      R = Math.hypot(x, y) + 24,
-      a = Math.atan2(y, x) + 0.06,
-      e = a + 1.05 * (1 - k * 0.5);
+    const c = this.rightLeg ? s.fh : s.nh;
+    const x = F.x - c.x;
+    const y = F.y - c.y;
+    const R = Math.hypot(x, y) + 24;
+    const a = Math.atan2(y, x) + 0.06;
+    const e = a + 1.05 * (1 - k * 0.5);
     const q = new Path2D();
     if (this.move === 'round') {
       const b = 1.9 - k * 0.8;

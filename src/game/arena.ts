@@ -86,17 +86,17 @@ function row(
   const r = rng(seed);
   k.fillStyle = col;
   for (let x = -1500; x < 1500; x += step * (0.8 + r() * 0.4)) {
-    const a = r(),
-      b = r(),
-      c = r();
+    const a = r();
+    const b = r();
+    const c = r();
     if (x > V.l - 80 && x < V.r + 80 && Math.abs(x) >= aisle)
       person(k, x, y + a * 12 * s, s * (0.9 + b * 0.2), c, a < arms);
   }
 }
 
 function wall(k: Ctx, V: View) {
-  const w = V.r - V.l,
-    h = V.b - V.t;
+  const w = V.r - V.l;
+  const h = V.b - V.t;
   let q = k.createLinearGradient(0, V.t, 0, -90);
   q.addColorStop(0, '#1a0d11');
   q.addColorStop(0.5, '#43202180');
@@ -126,9 +126,9 @@ function wall(k: Ctx, V: View) {
     [1, '#c2705400'],
   ]);
   // lit round paper wall: a bright background behind Raito
-  const R = 262,
-    cx = 0,
-    cy = -318;
+  const R = 262;
+  const cx = 0;
+  const cy = -318;
   k.fillStyle = '#1d0d10';
   k.beginPath();
   k.arc(cx, cy, R + 26, 0, TAU);
@@ -162,8 +162,8 @@ function wall(k: Ctx, V: View) {
   k.restore();
   // pillars and beams
   for (const x of [-335, 335, -560, 560, -800, 800, -1060, 1060]) {
-    const s = Math.sign(x),
-      pw = 58;
+    const s = Math.sign(x);
+    const pw = 58;
     k.fillStyle = '#20100f';
     k.fillRect(x - pw / 2, V.t, pw, -90 - V.t);
     k.fillStyle = '#713630';
@@ -198,8 +198,8 @@ function stage(k: Ctx, V: View) {
     ],
     0.5,
   );
-  const F = -92,
-    E = 84;
+  const F = -92;
+  const E = 84;
   let q = k.createLinearGradient(0, F, 0, E);
   q.addColorStop(0, '#a75f45');
   q.addColorStop(1, '#5c2b27');
@@ -283,9 +283,9 @@ function shade(k: Ctx, V: View) {
 /* Stairs from the hall floor to the stage. The stage edge is at height 84. */
 export const STAIRS = { top: 84, bottom: 204, steps: 4 };
 function stairs(k: Ctx, V: View) {
-  const { top, bottom, steps } = STAIRS,
-    h = (bottom - top) / steps,
-    half = (y: number) => 104 + (y - top) * 0.22;
+  const { top, bottom, steps } = STAIRS;
+  const h = (bottom - top) / steps;
+  const half = (y: number) => 104 + (y - top) * 0.22;
   // hall floor and the lit aisle in front of the stairs
   k.fillStyle = '#241013';
   k.fillRect(V.l, bottom, V.r - V.l, Math.max(0, V.b - bottom));
@@ -301,9 +301,9 @@ function stairs(k: Ctx, V: View) {
   k.fill();
   // steps: bright tread and dark front edge
   for (let i = 0; i < steps; i++) {
-    const y = top + i * h,
-      w = half(y),
-      v = half(y + h);
+    const y = top + i * h;
+    const w = half(y);
+    const v = half(y + h);
     k.fillStyle = INK;
     k.fillRect(-v - 5, y - 2, 2 * v + 10, h + 4);
     q = k.createLinearGradient(-v, 0, v, 0);
@@ -421,11 +421,11 @@ export const MIST_FRONT: Mist = { y: 34, sp: -13, sc: 1.25, al: 0.75 };
 export const mistCount = (V: View, m: Mist) => Math.ceil((V.r - V.l + 512 * m.sc) / (512 * m.sc * 0.55)) + 1;
 /* Top left corner of image i in a mist row. wave = time for the vertical sway. */
 export function mistAt(V: View, m: Mist, i: number, n: number, t: number) {
-  const w = 512 * m.sc,
-    span = w * 0.55,
-    tot = n * span,
-    a = motion() * t,
-    wave = Math.sign(m.sp) * a;
+  const w = 512 * m.sc;
+  const span = w * 0.55;
+  const tot = n * span;
+  const a = motion() * t;
+  const wave = Math.sign(m.sp) * a;
   return {
     x: ((((i * span + a * m.sp) % tot) + tot) % tot) + V.l - w,
     y: m.y - 80 * m.sc + sin(wave * 0.35 + i * 2) * 8,
@@ -505,8 +505,8 @@ export class Arena {
   }
 
   private mistRow(g: Ctx, m: Mist, t: number) {
-    const n = mistCount(this.V, m),
-      img = sprites().mist;
+    const n = mistCount(this.V, m);
+    const img = sprites().mist;
     g.globalAlpha = m.al;
     for (let i = 0; i < n; i++) {
       const q = mistAt(this.V, m, i, n, t);
@@ -517,9 +517,9 @@ export class Arena {
 
   /* Everything behind the fighter */
   draw(g: Ctx, t: number) {
-    const V = this.V,
-      { glow, lamp } = sprites(),
-      [back, front] = rowShift(t);
+    const V = this.V;
+    const { glow, lamp } = sprites();
+    const [back, front] = rowShift(t);
     this.blit(g, 'wall');
     this.blit(g, 'back', back);
     this.blit(g, 'front', front);
@@ -529,8 +529,8 @@ export class Arena {
     this.world(g);
     for (const [i, [x, y, s]] of this.lamps.entries()) {
       if (x < V.l - 120 || x > V.r + 120) continue;
-      const top = V.t - 20,
-        len = y - top;
+      const top = V.t - 20;
+      const len = y - top;
       g.save();
       g.translate(x, top);
       g.rotate(lampAngle(t, i));
