@@ -36,6 +36,7 @@ import {
 } from './raitoMoves';
 import type { RaitoMove, RivalGrip, Threat, Zone } from './raitoMoves';
 import { RAITO_HELD_BY_AOI } from './opponents/aoiHolds';
+import { RAITO_HELD_BY_COBRA } from './opponents/cobraHolds';
 import { RAITO_HELD_BY_KARHU } from './opponents/karhuHolds';
 import { RAITO_HELD_BY_SINGHA } from './opponents/singhaHolds';
 export { B, P, STANCE } from './raitoMoves';
@@ -65,12 +66,17 @@ export const tieAt = (s: Solved) => {
 
 /* Which parts are drawn: shadow and headband, far arm, far leg, near leg, body, head, near arm */
 export type Parts = Partial<Record<'sh' | 'fa' | 'fl' | 'nl' | 'bo' | 'he' | 'na', boolean>>;
-const ALL: Parts = { sh: true, fa: true, fl: true, nl: true, bo: true, he: true, na: true };
+export const ALL_PARTS: Parts = { sh: true, fa: true, fl: true, nl: true, bo: true, he: true, na: true };
 
 const LYING = 170; // distance from the edge that a RaitoZ lying on his back needs, more than when standing
 
 /* What happens to RaitoZ in the opponents' holds */
-const RAITO_HELD = { ...RAITO_HELD_BY_KARHU, ...RAITO_HELD_BY_AOI, ...RAITO_HELD_BY_SINGHA };
+const RAITO_HELD = {
+  ...RAITO_HELD_BY_KARHU,
+  ...RAITO_HELD_BY_AOI,
+  ...RAITO_HELD_BY_SINGHA,
+  ...RAITO_HELD_BY_COBRA,
+};
 
 export class Raito extends Fighter<RaitoMove> {
   private belt = [chain(8, 12.5, -0.2), chain(7, 12.5, 0.3)];
@@ -794,7 +800,7 @@ export class Raito extends Fighter<RaitoMove> {
   }
 
   protected paint(s: Solved) {
-    this.parts(s, ALL);
+    this.parts(s, ALL_PARTS);
   }
 
   private parts(s: Solved, q: Parts) {

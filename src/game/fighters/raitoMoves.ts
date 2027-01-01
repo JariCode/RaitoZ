@@ -9,7 +9,8 @@ export type Grip = 'throw' | 'lock' | 'wrestle' | 'choke';
 export type KarhuGrip = 'reverseLift' | 'slam' | 'suplex' | 'pin';
 export type AoiGrip = 'outerReap' | 'shoulderThrow' | 'armlock' | 'circleThrow';
 export type SinghaGrip = 'clinch';
-export type RivalGrip = KarhuGrip | AoiGrip | SinghaGrip;
+export type CobraGrip = 'takedown' | 'armBar' | 'keyLock' | 'triangle' | 'rearChoke' | 'ankleLock';
+export type RivalGrip = KarhuGrip | AoiGrip | SinghaGrip | CobraGrip;
 export type RaitoHeld = `held-${RivalGrip}`;
 export type RaitoMove =
   | 'punch'

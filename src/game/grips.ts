@@ -19,12 +19,33 @@ export const LANDS: Partial<Record<Grip | RivalGrip, number>> = {
   shoulderThrow: 0.94,
   armlock: 0.94,
   circleThrow: 1.02,
+  takedown: 0.66,
+  armBar: 0.66,
+  keyLock: 0.66,
+  triangle: 0.78,
+  rearChoke: 1.18,
+  ankleLock: 0.76,
 };
 
-/* Throws where RaitoZ flies over the opponent and lands on the other side */
-export const OVER: readonly RivalGrip[] = ['suplex', 'shoulderThrow', 'armlock', 'circleThrow'];
-/* When RaitoZ taps the mat to give up, in seconds */
-export const TAPS: Partial<Record<RivalGrip, number>> = { armlock: 2.02 };
+/* Where the dust rises, measured from RaitoZ's pelvis. In the other holds he falls backwards and it rises at -60. */
+export const DUST_AT: Partial<Record<RivalGrip, number>> = {
+  suplex: 60,
+  shoulderThrow: 60,
+  armlock: 60,
+  circleThrow: 60,
+  triangle: 40,
+  rearChoke: 40,
+};
+
+/* When RaitoZ taps to give up, in seconds */
+export const TAPS: Partial<Record<RivalGrip, number>> = {
+  armlock: 2.02,
+  armBar: 1.86,
+  keyLock: 1.86,
+  triangle: 1.26,
+  rearChoke: 1.62,
+  ankleLock: 1.36,
+};
 const LIFTED = 0.69; // the thrown opponent is upside down from this moment on
 /* Punches from the top: time and the fist that hits */
 export const BLOWS: readonly { at: number; part: 'nw' | 'fw' }[] = [
@@ -116,7 +137,7 @@ export function connect(raito: Raito, rival: Rival, time: number) {
   }
 }
 
-/* The opponent holds: the hands follow RaitoZ's thighs, waist, shoulders, jacket or neck, or RaitoZ's wrist follows the hand */
+/* The opponent holds: the hands follow RaitoZ's legs, waist, shoulders, jacket, neck or head, or RaitoZ's wrist follows the hand */
 function follow(raito: Raito, rival: Rival, time: number) {
   const r = raito.pose;
   const d = rival.posed.dir;
@@ -141,7 +162,27 @@ function follow(raito: Raito, rival: Rival, time: number) {
   // both hands behind the neck
   const nape = pt(r.neck.x - 12 * Math.cos(r.ln), r.neck.y - 26);
   hold(pt(nape.x + 4, nape.y + 4), pt(nape.x - 6, nape.y - 4), p.gn);
+  // behind the knees
+  hold(mix(r.nk, r.nh, 0.2), mix(r.fk, r.fh, 0.2), p.gl);
+  // both hands on the back of the head, or the near one on the trapped wrist
+  const c = Math.cos(r.ha);
+  const n = Math.sin(r.ha);
+  const crown = pt(r.head.x + n * 70 - c * 30, r.head.y - c * 70 - n * 30);
+  hold(mix(crown, pt(r.fw.x - 30, r.fw.y + 6), p.gt), pt(crown.x - 10, crown.y + 4), p.gh);
+  // the ankle under the arm
+  hold(pt(r.na.x - 44, r.na.y + 14), pt(r.na.x - 50, r.na.y + 4), p.gf);
   rival.repose(p, time);
+  if (p.ck) {
+    // the elbow under the chin, the hand behind the neck
+    const s = rival.pose;
+    s.ne = mix(s.ne, toRival(pt(r.neck.x + 44, r.neck.y + 8)), p.ck);
+    s.nw = mix(s.nw, toRival(pt(r.neck.x - 8, r.neck.y - 26)), p.ck);
+  }
+  const bent = rival.pinArm(pt(r.ns.x + raito.x, r.ns.y));
+  if (bent) {
+    r.ne = pt(bent.elbow.x - raito.x, bent.elbow.y);
+    r.nw = pt(bent.wrist.x - raito.x, bent.wrist.y);
+  }
   const wrist = rival.heldWrist;
   if (wrist) {
     // the straight arm points away from the viewer, up to the opponent's chest
@@ -182,6 +223,10 @@ export function drawHold(
       else if (typeof layer === 'function') {
         asStage();
         layer(g);
+      } else if ('raito' in layer) part(layer.raito);
+      else if ('rival' in layer) {
+        asRival();
+        layer.rival(g);
       } else rivalPart(layer);
     }
   } else if (m === 'wrestle' && t > 0.2) {

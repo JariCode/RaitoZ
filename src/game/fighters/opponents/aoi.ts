@@ -163,7 +163,7 @@ const EXCHANGES: Record<string, Exchange> = {
   shoulderThrow: { strikes: [], hold: 'front' },
   armlock: { strikes: [], hold: 'front' },
   circleThrow: { strikes: [], hold: 'front' },
-  weak: { strikes: [{ at: 0.43, size: 26 }], reach: 336, light: true, weak: true },
+  weak: { strikes: [{ at: 0.43, size: 26 }], reach: 336, light: true, weak: 'low' },
   hit: { strikes: [], raito: 'kick' },
 };
 

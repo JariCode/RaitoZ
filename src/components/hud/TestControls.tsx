@@ -74,6 +74,16 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['clinch', 'Niskaote ja polvet'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Cobra: [
+    ['takedown', 'Alasvienti ja lyönnit'],
+    ['armBar', 'Jujigatame'],
+    ['keyLock', 'Udegarami'],
+    ['triangle', 'Kolmiokuristus'],
+    ['rearChoke', 'Kuristus takaa'],
+    ['ankleLock', 'Jalkalukko'],
+    ['jab', 'Suora (heikko)'],
+    ['hit', 'RaitoZ potkaisee'],
+  ],
 };
 
 interface Props {

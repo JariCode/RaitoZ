@@ -2,6 +2,7 @@
 import { Fighter, mix, pt, solve, stepping } from './Fighter';
 import type { Body, Ctx, Keyframe, Pose, Pt, Solved } from './Fighter';
 import { reactions } from './reactions';
+import type { Parts } from './Raito';
 import type { Hurt, RaitoMove, Zone } from './raitoMoves';
 
 /* One blow: it can land between at and until (seconds), size = impact star */
@@ -15,7 +16,7 @@ export interface Strike {
    above = comes down from above. light = barely hurts. low = sweeps the legs, a jump avoids it.
    does = RaitoZ's reaction to a body or leg hit, when it is not the usual one.
    raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit.
-   weak = RaitoZ blocks it by himself when he stands still.
+   weak = RaitoZ blocks it by himself when he stands still. The value tells how high his arms meet it.
    check = a kick at the legs, RaitoZ blocks it with a raised shin. A sweep (low) cannot be blocked, only avoided by moving back or jumping.
    hold = grabs RaitoZ: he is drawn behind the opponent or between the body and the near arm. The strikes land during the hold.
    letsGo = the hold opens without a cut and both stay where they are. */
@@ -26,7 +27,7 @@ export interface Exchange {
   above?: boolean;
   light?: boolean;
   low?: boolean;
-  weak?: boolean;
+  weak?: 'low' | 'body';
   check?: boolean;
   does?: 'gut' | 'gutFar' | 'pushed' | 'buckle' | 'swept' | 'fall';
   raito?: RaitoMove;
@@ -37,9 +38,16 @@ export interface Exchange {
 /* Parts of an opponent when RaitoZ is drawn between them: far arm, body with the legs and head, near arm */
 export type RivalParts = Partial<Record<'far' | 'body' | 'near', boolean>>;
 
-/* One layer of a hold, from back to front: RaitoZ, his near arm again, the whole opponent, some of the opponent's parts
-   or a drawing of its own in the coordinates of the stage */
-export type HoldLayer = 'raito' | 'raitoArm' | 'rival' | RivalParts | ((g: Ctx) => void);
+/* One layer of a hold, from back to front: RaitoZ, his near arm again, the whole opponent, some of the parts of either one
+   or a drawing of its own in the coordinates of the opponent or of the stage */
+export type HoldLayer =
+  | 'raito'
+  | 'raitoArm'
+  | 'rival'
+  | RivalParts
+  | { raito: Parts }
+  | { rival: (g: Ctx) => void }
+  | ((g: Ctx) => void);
 
 const STEP = 110; // length of a step
 
@@ -112,6 +120,11 @@ export abstract class Rival extends Fighter<string> {
 
   /* Where RaitoZ's far wrist is kept on the stage, when the opponent is drawn from the front */
   get heldWrist(): Pt | null {
+    return null;
+  }
+
+  /* Elbow and wrist of RaitoZ's near arm on the stage, when the opponent bends it. shoulder = where that arm starts. */
+  pinArm(_shoulder: Pt): { elbow: Pt; wrist: Pt } | null {
     return null;
   }
 

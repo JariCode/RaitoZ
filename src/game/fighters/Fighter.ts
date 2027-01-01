@@ -88,6 +88,12 @@ export interface Pose {
   gn: number;
   mk: number;
   op: number;
+  /* Cobra: hands behind RaitoZ's knees, on his head, on the trapped wrist and around the ankle, and closed fists */
+  gl: number;
+  gh: number;
+  gt: number;
+  gf: number;
+  pf: number;
 }
 
 /* Values of the special fields when nothing special happens */
@@ -124,6 +130,11 @@ export const PLAIN = {
   gn: 0,
   mk: 0,
   op: 0,
+  gl: 0,
+  gh: 0,
+  gt: 0,
+  gf: 0,
+  pf: 0,
 };
 
 /* [duration in seconds, pose, easing] */

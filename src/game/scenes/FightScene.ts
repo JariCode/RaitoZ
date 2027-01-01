@@ -9,7 +9,7 @@ import { Raito } from '../fighters/Raito';
 import type { RaitoMove } from '../fighters/Raito';
 import { GRIP_X, HITS, SWEPT_LANDS, isGrip } from '../fighters/raitoMoves';
 import type { Grip, RivalGrip } from '../fighters/raitoMoves';
-import { BLOWS, LANDS, OVER, TAPS, connect, drawHold, dust } from '../grips';
+import { BLOWS, DUST_AT, LANDS, TAPS, connect, drawHold, dust } from '../grips';
 import { star } from '../star';
 import {
   LAMPS,
@@ -147,7 +147,7 @@ export class FightScene extends Scene {
     if (e?.check) this.raito.threat = 'leg';
     else if (e?.above) this.raito.threat = 'above';
     else if (e?.high) this.raito.threat = 'head';
-    else this.raito.threat = e?.weak ? 'low' : 'body';
+    else this.raito.threat = e?.weak ?? 'body';
     this.raito.parry = !!e?.weak;
     this.aim();
     this.raito.update(dt, this.time0);
@@ -602,7 +602,7 @@ export class FightScene extends Scene {
       if (land && by === 'raito')
         dust(k, rival.gap / 2 - rival.pose.pel.x + (m === 'wrestle' ? 70 : 60), raito.elapsed - land);
       if (land && this.hold.by === 'rival')
-        dust(k, raito.x + raito.pose.pel.x + (OVER.includes(this.hold.m) ? 60 : -60), rival.elapsed - land);
+        dust(k, raito.x + raito.pose.pel.x + (DUST_AT[this.hold.m] ?? -60), rival.elapsed - land);
       star(k, fx.x, fx.y, fx.size, fx.t);
       t.refresh();
       return;
