@@ -6,79 +6,93 @@ import { GI, GIFAR, RED, SKINFAR, WHITE, WHITELO } from './Raito';
 const sin = Math.sin;
 const cos = Math.cos;
 
-function footBack(pen: Pen, a: Pt, s: number, l: number) {
-  const g = pen.g; // l = how far the heel is off the floor
-  g.save();
-  g.translate(a.x, a.y);
-  g.scale(s, 1); // +x = outer side
-  const c = SKINFAR;
-  if (l < 0.5) {
-    // front of the foot behind the heel
-    pen.shape(
-      new Path2D('M4,4 C12,8 21,14 24,20 C25,25 20,26.500 12,26.500 L0,26 Z'),
-      { lo: c.lo },
-      () => pen.poly(c.mid, [4, 4], [16, 10, 25, 19], [10, 22]),
-      4.5,
-    );
-    pen.shape(
-      new Path2D('M-4,10 C-11,13 -16,19 -16,24 C-16,26.500 -10,26.500 -2,26 Z'),
-      { lo: c.lo },
-      () => {},
-      4.5,
-    );
-  }
-  // ankle with its bones, Achilles tendon and heel
-  pen.shape(
-    new Path2D(
-      'M-9,-22 C-9,-14 -10.500,-10 -12,-6 C-13,-2 -10.500,1 -10.500,5 C-11,10 -13,13 -12.500,18 C-12,24 -6,26.500 0,26.500 C6,26.500 12,24 12.500,18 C13,13 11,10 10.500,5 C10.500,1 13.500,0 12.500,-4 C11,-9 9,-14 9,-22 Z',
-    ),
-    c,
-    () => {
-      pen.poly(c.mid, [-5, -24], [-7, 0, -8, 10], [-7, 21, 3, 22], [15, 19], [15, -24]);
-      pen.line(c.hi, 3, [5, -18], [5, -6, 6, 2]);
-    },
-    5,
+/* Foot from behind. All parts share one outline, so nothing looks like a separate piece.
+   side = 1 right, -1 left. lift = how far the heel is off the floor, 0–1. */
+function footBack(pen: Pen, ankle: Pt, side: number, lift: number) {
+  const g = pen.g;
+  const skin = SKINFAR;
+  const fill = (color: string, path: Path2D) => {
+    g.fillStyle = color;
+    g.fill(path);
+  };
+  const pad = (x: number, y: number, rx: number, ry: number, angle = 0) => {
+    const p = new Path2D();
+    p.ellipse(x, y, rx, Math.max(1, ry), angle, 0, TAU);
+    fill('#c4835a', p);
+  };
+
+  const heel = new Path2D(
+    'M-9,-22 C-9,-14 -10.500,-10 -12,-6 C-13,-2 -10.500,1 -10.500,5 C-11,10 -13,13 -12.500,18 C-12,24 -6,26.500 0,26.500 C6,26.500 12,24 12.500,18 C13,13 11,10 10.500,5 C10.500,1 13.500,0 12.500,-4 C11,-9 9,-14 9,-22 Z',
   );
-  pen.line(c.lo, 1.7, [-3.5, -18], [-3, -6, -5.5, 3]);
-  pen.line(c.lo, 1.7, [3.5, -18], [3, -6, 5.5, 3]);
-  pen.line(c.lo, 1.5, [-7, 19], [0, 22, 7, 19]);
-  if (l > 0.06) {
-    // heel up: the sole is visible and the toes are lowest
-    const t = 26 - 20 * l;
-    const h = 54 * l;
-    const y = (k: number) => t + h * k;
-    const w = 0.8 + 0.2 * l;
-    for (const [x, q, z] of [
+  // front of the foot, seen on both sides of the heel while the foot is flat. It narrows behind the sole when the heel rises.
+  const front = new Path2D();
+  if (lift < 0.35) {
+    const narrow = new DOMMatrix().scale(1 - lift, 1);
+    front.addPath(new Path2D('M8,-2 C12,8 22,13 25,20 C26,25 21,26.500 13,26.500 L0,26 L0,0 Z'), narrow);
+    front.addPath(new Path2D('M-8,0 C-11,9 -16,16 -17,22 C-17,26.500 -11,26.500 -2,26 L0,0 Z'), narrow);
+  }
+  // heel up: the sole is visible and the toes are lowest
+  const top = 26 - 20 * lift;
+  const height = 54 * lift;
+  const y = (k: number) => top + height * k;
+  const wide = 0.8 + 0.2 * lift;
+  const sole = new Path2D();
+  const toes = new Path2D();
+  if (lift > 0.06) {
+    sole.addPath(
+      new Path2D(
+        `M0,${top} C9,${top} 12.500,${y(0.15)} 11.500,${y(0.36)} C11,${y(0.55)} ${18 * wide},${y(0.66)} ${18 * wide},${y(0.84)} C${18 * wide},${y(0.98)} 9,${y(1)} -1,${y(1)} C-13,${y(1.02)} ${-19 * wide},${y(0.95)} ${-18 * wide},${y(0.78)} C${-17 * wide},${y(0.64)} -7,${y(0.56)} -8.500,${y(0.38)} C-12,${y(0.16)} -9,${top} 0,${top} Z`,
+      ),
+    );
+    for (const [x, width, dy] of [
       [16, 3.6, -4],
       [10.5, 4, -2],
       [4.5, 4.4, -0.5],
       [-2.5, 4.8, 0],
       [-11.5, 6.3, -1],
     ]) {
-      const e = new Path2D();
-      e.ellipse(x * w, y(1) + z, q, 5.5, 0, 0, TAU);
-      pen.shape(e, { lo: c.mid }, () => {}, 4);
+      const toe = new Path2D();
+      toe.ellipse(x * wide, y(1) + dy, width, 5.5, 0, 0, TAU);
+      toes.addPath(toe);
     }
-    const so = new Path2D(
-      `M0,${t} C9,${t} 12.500,${y(0.15)} 11.500,${y(0.36)} C11,${y(0.55)} ${18 * w},${y(0.66)} ${18 * w},${y(0.84)} C${18 * w},${y(0.98)} 9,${y(1)} -1,${y(1)} C-13,${y(1.02)} ${-19 * w},${y(0.95)} ${-18 * w},${y(0.78)} C${-17 * w},${y(0.64)} -7,${y(0.56)} -8.500,${y(0.38)} C-12,${y(0.16)} -9,${t} 0,${t} Z`,
-    );
-    pen.shape(
-      so,
-      { lo: '#9c5a3d' },
-      () => {
-        g.fillStyle = '#c4835a';
-        g.beginPath();
-        g.ellipse(0, y(0.2), 7.5, Math.max(1, h * 0.13), 0, 0, TAU);
-        g.fill();
-        g.beginPath();
-        g.ellipse(-8, y(0.8), 7.5, Math.max(1, h * 0.11), 0.1, 0, TAU);
-        g.fill();
-        g.beginPath();
-        g.ellipse(8, y(0.8), 7, Math.max(1, h * 0.1), -0.1, 0, TAU);
-        g.fill();
-      },
-      4.5,
-    );
+  }
+
+  g.save();
+  g.translate(ankle.x, ankle.y);
+  g.scale(side, 1); // +x = outer side
+  g.lineJoin = 'round';
+  g.strokeStyle = INK;
+  g.lineWidth = 5;
+  for (const part of [front, heel, toes, sole]) g.stroke(part);
+
+  fill(skin.lo, front);
+  g.save();
+  g.clip(front);
+  pen.poly(skin.mid, [4, -4], [17, 9, 27, 20], [12, 23]);
+  g.restore();
+
+  // ankle with its bones, Achilles tendon and heel
+  fill(skin.lo, heel);
+  g.save();
+  g.clip(heel);
+  pen.poly(skin.mid, [-5, -24], [-7, 0, -8, 10], [-7, 21, 3, 22], [15, 19], [15, -24]);
+  pen.line(skin.hi, 3, [5, -18], [5, -6, 6, 2]);
+  g.restore();
+  pen.line(skin.lo, 1.7, [-3.5, -18], [-3, -6, -5.5, 3]);
+  pen.line(skin.lo, 1.7, [3.5, -18], [3, -6, 5.5, 3]);
+
+  if (lift <= 0.06) pen.line(skin.lo, 1.5, [-7, 19], [0, 22, 7, 19]);
+  else {
+    g.strokeStyle = skin.lo;
+    g.lineWidth = 2;
+    g.stroke(toes); // thin lines between the toes
+    fill(skin.mid, toes);
+    fill('#9c5a3d', sole);
+    if (lift > 0.25) {
+      pad(0, y(0.2), 7.5, height * 0.13);
+      pad(-8, y(0.8), 7.5, height * 0.11, 0.1);
+      pad(8, y(0.8), 7, height * 0.1, -0.1);
+    }
   }
   g.restore();
 }
