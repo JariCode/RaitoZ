@@ -736,8 +736,9 @@ export class Cobra extends Rival {
     g.restore();
   }
 
-  /* Sleeve to the elbow, the bare forearm shows the tattoo. nk = the sleeve continues to the neck. */
-  private arm(s: Pt, e: Pt, w: Pt, c: Tones, sk: Tones, far: boolean, open: boolean, nk?: Pt) {
+  /* Sleeve to the elbow, the bare forearm shows the tattoo. open = null: the hand is out of sight.
+     nk = the sleeve continues to the neck. */
+  private arm(s: Pt, e: Pt, w: Pt, c: Tones, sk: Tones, far: boolean, open: boolean | null, nk?: Pt) {
     const d = Math.atan2(w.y - e.y, w.x - e.x);
     const cuff = mix(e, w, 0.4);
     this.limb(
@@ -749,7 +750,8 @@ export class Cobra extends Rival {
       sk,
     );
     this.tattoo(e, w);
-    open ? this.grab(w, d, sk, far) : this.fist(w, d, sk, far);
+    if (open) this.grab(w, d, sk, far);
+    else if (open === false) this.fist(w, d, sk, far);
     this.thick([...(nk ? [[nk, 17] as Joint] : []), [s, 37], [e, 31], [cuff, 33, 1]], c);
     this.folds(e, s, cuff, c);
     this.at(cuff, d, () => {
@@ -1297,7 +1299,7 @@ export class Cobra extends Rival {
     );
   }
 
-  /* Joints of the figure-four grip: one hand on RaitoZ's wrist, the other one on Cobra's own wrist */
+  /* Joints of the figure-four grip: one hand on RaitoZ's wrist, the other one under Cobra's own wrist */
   private figureFour(k: KeyLock) {
     const y = lerp(-160, -124, k.d);
     const W = this.pinned.wrist;
@@ -1311,19 +1313,18 @@ export class Cobra extends Rival {
     return { sl, sr, el, er, h2, U1 };
   }
 
-  /* The arm that goes under RaitoZ's bent arm */
+  /* The arm that goes under RaitoZ's bent arm. The hand closes on his own wrist from below, out of sight. */
   private lyingFarArm(k: KeyLock) {
     const { sr, er, h2 } = this.figureFour(k);
-    this.arm(sr, er, h2, KGI, KSK, false, false);
+    this.arm(sr, er, h2, KGI, KSK, false, null);
   }
 
   /* Chest, head and the other arm on top of RaitoZ */
   private lyingTop(k: KeyLock) {
     const g = this.g;
     const y = lerp(-160, -124, k.d);
-    const { sl, el, h2, U1 } = this.figureFour(k);
+    const { sl, el, U1 } = this.figureFour(k);
     this.arm(sl, el, U1, KGI, KSK, false, false);
-    this.at(h2, Math.PI - 0.1, () => this.fist(pt(-20, 0), 0, KSK, false)); // the other hand closes on his own wrist
     const t = new Path2D();
     t.moveTo(k.x - 70, y - 28);
     t.quadraticCurveTo(k.x, y - 52, k.x + 70, y - 28);
