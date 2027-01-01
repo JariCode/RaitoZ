@@ -332,6 +332,29 @@ export function cap(p: Path2D, a: Pt, ra: number, b: Pt, rb: number, flat?: numb
   p.addPath(q);
 }
 
+/* Smallest angle between the sole and the shin when the heel is lifted. A sharper one looks like a broken ankle. */
+const ANKLE = 1.36;
+
+/* Turns a foot standing on its ball steeper, when the shin leans too far over it.
+   The ankle rises so that the toes stay on the floor. Returns the ankle and the angle of the foot. */
+function liftHeel(hip: Pt, ankle: Pt, angle: number, B: Body): { ankle: Pt; angle: number } {
+  const lifted = clamp(angle / 0.25) * clamp((ankle.y + 90) / 40);
+  if (!lifted) return { ankle, angle };
+  let y = ankle.y;
+  let turned = angle;
+  // the shin moves when the ankle rises, so the angle is refined a few times
+  for (let i = 0; i < 4; i++) {
+    const [knee, end] = ik(hip, pt(ankle.x, y), B.thigh, B.shin, 1);
+    const shin = Math.atan2(knee.y - end.y, knee.x - end.x);
+    turned = lerp(angle, Math.max(angle, Math.min(1.3, shin + ANKLE)), lifted);
+    y = ankle.y + toeDepth(angle) - toeDepth(turned);
+  }
+  return { ankle: pt(ankle.x, y), angle: turned };
+}
+
+/* How far below the ankle the toes reach */
+const toeDepth = (angle: number) => 48 * sin(angle) + 25 * cos(angle);
+
 /* Skeleton from a pose. idle = 1 at rest (the body sways), 0 during a move. */
 export function solve(B: Body, p: Pose, t: number, idle = 1): Solved {
   const b = sin(t * 2.3); // breathing
@@ -351,7 +374,10 @@ export function solve(B: Body, p: Pose, t: number, idle = 1): Solved {
   s.fh = side(hip, B.hw, p.hyaw, 1);
   [s.ne, s.nw] = ik(s.ns, pt(s.chest.x + p.nhx, s.chest.y + p.nhy + b * 2 * idle), B.upper, B.fore, p.ned);
   [s.fe, s.fw] = ik(s.fs, pt(s.chest.x + p.fhx, s.chest.y + p.fhy + b * 3 * idle), B.upper, B.fore, p.fed);
-  [s.nk, s.na] = ik(s.nh, pt(p.nax, p.nay), B.thigh, B.shin, 1);
+  const nearFoot = liftHeel(s.nh, pt(p.nax, p.nay), p.rot ? 0 : p.na, B);
+  const farFoot = liftHeel(s.fh, pt(p.fax, p.fay), p.rot ? 0 : p.fa, B);
+  if (!p.rot) s.p = { ...p, na: nearFoot.angle, fa: farFoot.angle };
+  [s.nk, s.na] = ik(s.nh, nearFoot.ankle, B.thigh, B.shin, 1);
   if (p.kw) {
     const e = pt(s.fs.x + p.ex, s.fs.y + p.ey);
     s.fe = mix(s.fe, e, p.kw);
@@ -369,7 +395,7 @@ export function solve(B: Body, p: Pose, t: number, idle = 1): Solved {
     s.nk = mix(s.nk, k, p.fk);
     s.na = mix(s.na, a, p.fk);
   }
-  [s.fk, s.fa] = ik(s.fh, pt(p.fax, p.fay), B.thigh, B.shin, 1);
+  [s.fk, s.fa] = ik(s.fh, farFoot.ankle, B.thigh, B.shin, 1);
   s.ha = ln * 0.35 + p.head + b * 0.01;
   s.head = pt(s.neck.x + sin(ln) * 14 + 5, s.neck.y - cos(ln) * 14);
   if (p.rot) {

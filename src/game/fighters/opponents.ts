@@ -1,7 +1,7 @@
 /* Opponents in match order and their silhouettes. The list is changed only here. */
 import { TAU, cap, mix, pt, solve } from './Fighter';
 import type { Ctx, Pose, Pt } from './Fighter';
-import { B, P, STANCE } from './Raito';
+import { B, P } from './Raito';
 import { Haneul } from './opponents/haneul';
 import { Kuroda } from './opponents/kuroda';
 import { RautaRane } from './opponents/rautaRane';
@@ -182,7 +182,7 @@ function figure(k: Ctx, f: Opponent) {
   c(up(140), 30 * b, up(176), 18 * b);
   c(up(160), 18 * b, pt(s.head.x + 2, s.head.y - 22), 19);
   for (const [h, n, a, an] of [
-    [s.nh, s.nk, s.na, f.p.na ?? STANCE.na],
+    [s.nh, s.nk, s.na, s.p.na],
     [s.fh, s.fk, s.fa, 0],
   ] as const) {
     if (f.gi) {
