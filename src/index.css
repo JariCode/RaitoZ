@@ -1,3 +1,12 @@
-html, body { margin: 0; }
-body { background: #0d0609; color-scheme: dark; overflow-x: clip; }
-main canvas { display: block; }
+html,
+body {
+  margin: 0;
+}
+body {
+  background: #0d0609;
+  color-scheme: dark;
+  overflow-x: clip;
+}
+main canvas {
+  display: block;
+}

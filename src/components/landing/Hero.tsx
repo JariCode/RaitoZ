@@ -4,7 +4,12 @@ import type { LampSpot } from '../../game/arena';
 import { Raito } from '../../game/fighters/Raito';
 import { Logo } from '../Logo';
 
-const LAMPS: LampSpot[] = [[-228, -560, 1], [232, -585, 0.9], [430, -515, 1.1], [650, -560, 1.05]];
+const LAMPS: LampSpot[] = [
+  [-228, -560, 1],
+  [232, -585, 0.9],
+  [430, -515, 1.1],
+  [650, -560, 1.05],
+];
 const FX = -12; // Raito's offset from the centre of the ring
 
 interface Props {
@@ -74,7 +79,11 @@ export function Hero({ onStart, onContinue }: Props) {
 
   return (
     <header id="hero">
-      <canvas ref={canvasRef} role="img" aria-label="RaitoZ taisteluasennossa valaistun paperiseinän edessä" />
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-label="RaitoZ taisteluasennossa valaistun paperiseinän edessä"
+      />
       <div className="title">
         <h1>
           <Logo />

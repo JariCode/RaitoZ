@@ -31,7 +31,14 @@ export function GamePage({ opponent: first }: { opponent: number }) {
 
   return (
     <main
-      style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#0d0609', userSelect: 'none', touchAction: 'manipulation' }}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        overflow: 'hidden',
+        background: '#0d0609',
+        userSelect: 'none',
+        touchAction: 'manipulation',
+      }}
     >
       <PhaserGame gameRef={gameRef} opponent={opponent} />
       <TouchControls onAction={act} onGo={go} />

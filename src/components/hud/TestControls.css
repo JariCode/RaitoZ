@@ -1,12 +1,38 @@
 .test-controls {
-  position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
 }
 .test-controls button {
-  min-height: 40px; padding: 4px 11px; font: 700 14px/1.1 "Zen Kaku Gothic New", sans-serif; cursor: pointer;
-  color: #1b0f12; background: #f1dfc2; border: 2px solid #0c0709; border-radius: 8px; -webkit-tap-highlight-color: transparent;
+  min-height: 40px;
+  padding: 4px 11px;
+  font:
+    700 14px/1.1 'Zen Kaku Gothic New',
+    sans-serif;
+  cursor: pointer;
+  color: #1b0f12;
+  background: #f1dfc2;
+  border: 2px solid #0c0709;
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
 }
-.test-controls button[aria-pressed="true"] { color: #fff6e6; background: #b3202a; }
-.test-controls button:active { transform: translateY(2px); }
-.test-controls button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.test-controls i { flex-basis: 100%; height: 0; }
+.test-controls button[aria-pressed='true'] {
+  color: #fff6e6;
+  background: #b3202a;
+}
+.test-controls button:active {
+  transform: translateY(2px);
+}
+.test-controls button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.test-controls i {
+  flex-basis: 100%;
+  height: 0;
+}

@@ -16,7 +16,8 @@ type Id = HoldId | RaitoMove;
 export function TouchControls({ onAction, onGo }: Props) {
   // held keys and buttons in the order they were pressed
   const [held, setHeld] = useState<{ source: string; id: Id }[]>([]);
-  const press = (source: string, id: Id) => setHeld((h) => [...h.filter((q) => q.source !== source), { source, id }]);
+  const press = (source: string, id: Id) =>
+    setHeld((h) => [...h.filter((q) => q.source !== source), { source, id }]);
   const release = (source: string) => setHeld((h) => h.filter((q) => q.source !== source));
   const isOn = (id: Id) => held.some((q) => q.id === id);
 

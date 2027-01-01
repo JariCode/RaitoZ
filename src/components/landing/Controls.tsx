@@ -6,7 +6,10 @@ export function Controls() {
       <div className="in">
         <div>
           <h2>Ohjaus</h2>
-          <p>Myös nuolinäppäimet liikuttavat hahmoa. Puhelimella samat liikkeet ovat nappeina ruudun alareunassa.</p>
+          <p>
+            Myös nuolinäppäimet liikuttavat hahmoa. Puhelimella samat liikkeet ovat nappeina ruudun
+            alareunassa.
+          </p>
         </div>
         <dl>
           {[...DIRECTIONS, ...CONTROLS, GUARD].map((c) => (

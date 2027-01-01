@@ -1,39 +1,129 @@
 .touch-controls {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  font-family: "Reggae One", Impact, sans-serif;
-  display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none;
-  padding: 0 max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  font-family: 'Reggae One', Impact, sans-serif;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
 }
 /* directions on the left like arrow keys, moves on the right */
-.touch-directions { flex: none; display: grid; grid-template: ". up ." auto "left down right" auto / 54px 54px 54px; gap: 10px 6px; }
-.touch-left { grid-area: left; } .touch-up { grid-area: up; } .touch-down { grid-area: down; } .touch-right { grid-area: right; }
-.touch-directions svg { width: 26px; height: 26px; fill: currentColor; }
-.touch-moves { flex: 0 1 170px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.touch-directions {
+  flex: none;
+  display: grid;
+  grid-template: '. up .' auto 'left down right' auto / 54px 54px 54px;
+  gap: 10px 6px;
+}
+.touch-left {
+  grid-area: left;
+}
+.touch-up {
+  grid-area: up;
+}
+.touch-down {
+  grid-area: down;
+}
+.touch-right {
+  grid-area: right;
+}
+.touch-directions svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+.touch-moves {
+  flex: 0 1 170px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .touch-controls button {
-  box-sizing: border-box; min-height: 56px; pointer-events: auto; padding: 6px 12px;
-  font: inherit; font-size: 21px; line-height: 1.1; cursor: pointer;
-  color: #fff6e6; background: #b3202a;
-  border: 4px solid #0c0709; border-radius: 10px 16px 9px 18px;
-  box-shadow: inset 0 -7px 0 #7d121d, 0 5px 0 #0c0709;
-  display: flex; align-items: center; justify-content: center; gap: 12px;
-  touch-action: none; -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+  min-height: 56px;
+  pointer-events: auto;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 21px;
+  line-height: 1.1;
+  cursor: pointer;
+  color: #fff6e6;
+  background: #b3202a;
+  border: 4px solid #0c0709;
+  border-radius: 10px 16px 9px 18px;
+  box-shadow:
+    inset 0 -7px 0 #7d121d,
+    0 5px 0 #0c0709;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .touch-controls .touch-light {
-  color: #1b0f12; background: #f1dfc2;
-  box-shadow: inset 0 -7px 0 #c9a983, 0 5px 0 #0c0709;
+  color: #1b0f12;
+  background: #f1dfc2;
+  box-shadow:
+    inset 0 -7px 0 #c9a983,
+    0 5px 0 #0c0709;
 }
-.touch-controls .touch-directions button { padding: 0 0 6px; }
+.touch-controls .touch-directions button {
+  padding: 0 0 6px;
+}
 .touch-controls button.on,
-.touch-controls button:active { transform: translateY(5px); box-shadow: inset 0 4px 0 #0003; }
-.touch-controls button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.touch-controls kbd { display: none; font: inherit; font-size: 15px; padding: 3px 8px; border: 2px solid; border-radius: 6px; }
-@media (hover: hover) and (pointer: fine) { .touch-controls kbd { display: block; } }
-@media (min-width: 900px) { .touch-moves { flex-basis: 560px; flex-direction: row; } .touch-moves button { flex: 1; } }
+.touch-controls button:active {
+  transform: translateY(5px);
+  box-shadow: inset 0 4px 0 #0003;
+}
+.touch-controls button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.touch-controls kbd {
+  display: none;
+  font: inherit;
+  font-size: 15px;
+  padding: 3px 8px;
+  border: 2px solid;
+  border-radius: 6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .touch-controls kbd {
+    display: block;
+  }
+}
+@media (min-width: 900px) {
+  .touch-moves {
+    flex-basis: 560px;
+    flex-direction: row;
+  }
+  .touch-moves button {
+    flex: 1;
+  }
+}
 /* low landscape screen: everything in one row so the feet stay visible */
 @media (max-height: 520px) and (orientation: landscape) {
-  .touch-controls { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
-  .touch-controls button { min-height: 48px; font-size: 18px; }
-  .touch-directions { grid-template: "left right down up" auto / 50px 50px 50px 50px; }
-  .touch-moves { flex-basis: 380px; flex-direction: row; }
-  .touch-moves button { flex: 1; }
+  .touch-controls {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .touch-controls button {
+    min-height: 48px;
+    font-size: 18px;
+  }
+  .touch-directions {
+    grid-template: 'left right down up' auto / 50px 50px 50px 50px;
+  }
+  .touch-moves {
+    flex-basis: 380px;
+    flex-direction: row;
+  }
+  .touch-moves button {
+    flex: 1;
+  }
 }
