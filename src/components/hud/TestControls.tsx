@@ -32,6 +32,18 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['jump', 'Hyppypotku'],
     ['jab', 'Heikko lyönti'],
   ],
+  Kuroda: [
+    ['oi', 'Askellyönti'],
+    ['gyaku', 'Vastalyönti'],
+    ['ura', 'Rystylyönti'],
+    ['shuto', 'Käden syrjä'],
+    ['mae', 'Etupotku'],
+    ['yoko', 'Sivupotku'],
+    ['barai', 'Jalkapyyhkäisy'],
+    ['kirves', 'Kirvespotku (hidas)'],
+    ['uke', 'RaitoZ lyö'],
+    ['hit', 'RaitoZ potkaisee'],
+  ],
 };
 
 interface Props {
