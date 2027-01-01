@@ -586,7 +586,7 @@ export class Pen {
       a,
       () => {
         const p = new Path2D(
-          'M-13,-14 C-15,0 -22,8 -19,18 Q-16,25 -6,24 L40,25 Q55,25 53,15 Q50,7 34,3 Q18,-3 13,-14 Z',
+          'M-14,-3 C-15,4 -21,8 -20,15 Q-18,25 -6,24 L40,25 Q55,25 53,15 Q50,7 34,3 Q20,-1 14,-6 A14.5,14.5 0 0 0 -14,-3 Z',
         );
         this.shape(p, c, () => {
           this.poly(c.mid, [-10, -16], [-10, 14], [52, 16], [52, -16]);
@@ -599,6 +599,14 @@ export class Pen {
     );
   }
 
+  /* Skin over the joint, so there is no line between the shin and the foot */
+  ankle(knee: Pt, a: Pt, width: number, c: Tones) {
+    const p = new Path2D();
+    cap(p, mix(knee, a, 0.7), width - 1.5, a, width - 1.5);
+    this.g.fillStyle = c.mid;
+    this.g.fill(p);
+  }
+
   giLeg(h: Pt, k: Pt, a: Pt, ang: number, len: number, c: Tones, sk: Tones) {
     this.limb(
       [
@@ -608,6 +616,7 @@ export class Pen {
       sk,
     );
     this.foot(a, ang, len, sk);
+    this.ankle(k, a, 12, sk);
     const hem = mix(k, a, 0.87);
     this.limb(
       [
