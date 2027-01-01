@@ -12,11 +12,12 @@ interface Props {
   label: string; // description for screen readers
   logo?: ReactNode; // the scene reveals the logo itself
   hold?: number; // how long the last image stays at the end, in seconds
+  skipTop?: boolean; // moves the skip button to the top corner
   onEnd: () => void; // the story ended or was skipped
 }
 
 /* scenes and onEnd must stay the same during the whole show: a change restarts the story */
-export function CutscenePlayer({ scenes, label, logo, hold = 1, onEnd }: Props) {
+export function CutscenePlayer({ scenes, label, logo, hold = 1, skipTop = false, onEnd }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const logoRef = useRef<HTMLDivElement>(null);
 
@@ -68,12 +69,14 @@ export function CutscenePlayer({ scenes, label, logo, hold = 1, onEnd }: Props) 
       raf = requestAnimationFrame(frame);
     };
 
-    const observer = new ResizeObserver(() => {
+    const resize = () => {
       const { clientWidth: w, clientHeight: h } = cv;
       if (!w || !h) return;
       stage.fit(w, h);
       if (ready) render(0);
-    });
+    };
+    resize(); // the first frame may come before the observer reports the size
+    const observer = new ResizeObserver(resize);
     observer.observe(cv);
     document.addEventListener('visibilitychange', play);
 
@@ -94,7 +97,7 @@ export function CutscenePlayer({ scenes, label, logo, hold = 1, onEnd }: Props) 
   }, [scenes, hold, onEnd]);
 
   return (
-    <div className="cutscene">
+    <div className={skipTop ? 'cutscene skip-top' : 'cutscene'}>
       <canvas ref={canvasRef} role="img" aria-label={label} />
       {logo && (
         <div ref={logoRef} className="cutscene-logo">

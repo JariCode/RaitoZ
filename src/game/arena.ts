@@ -84,6 +84,12 @@ function stage(k:Ctx,V:View){
   for(let x=-1480;x<1500;x+=92){k.moveTo(x,E+5);k.lineTo(x,V.b);}k.stroke();
   stairs(k,V);
 }
+/* Scale of the arena in the match and the intro */
+export const arenaScale=(W:number,H:number)=>Math.min(H/740,W/600);
+/* Where the fighters stand on the screen in the match and the introduction */
+export const stageY=(W:number,H:number)=>H*(H>W?.71:.82);
+/* Size of a fighter compared to the arena. The intro, landing page and match share it, so he always fits the crowd and the stairs. */
+export const figureScale=(W:number,H:number)=>.45*Math.min(W/600,H/640)/arenaScale(W,H);
 const AISLE=200;                   // half width of the aisle between the crowd
 function shade(k:Ctx,V:View){
   const y=Math.max(168,(V.edge??V.b)-150);
@@ -187,7 +193,8 @@ export class Arena{
     this.layers={wall:draw('wall'),back:draw('back'),front:draw('front'),stage:draw('stage'),shade:draw('shade')};
   }
 
-  world(g:Ctx,fx=0){const q=this.D*this.S;g.setTransform(q,0,0,q,this.D*this.GX+fx*q,this.D*(this.GY+this.shift))}
+  /* size = scale of what is drawn, 1 for the arena itself */
+  world(g:Ctx,fx=0,size=1){const q=this.D*this.S*size;g.setTransform(q,0,0,q,this.D*this.GX+fx*q,this.D*(this.GY+this.shift))}
 
   private blit(g:Ctx,name:LayerName,dy=0){
     if(!this.layers)return;
@@ -218,6 +225,6 @@ export class Arena{
     }
   }
 
-  /* Mist and foreground in front of the fighter */
-  drawFront(g:Ctx,t:number){this.world(g);this.mistRow(g,MIST_FRONT,t);this.blit(g,'shade')}
+  /* Mist and foreground in front of the fighter. crowd = false leaves the foreground out. */
+  drawFront(g:Ctx,t:number,crowd=true){this.world(g);this.mistRow(g,MIST_FRONT,t);if(crowd)this.blit(g,'shade')}
 }

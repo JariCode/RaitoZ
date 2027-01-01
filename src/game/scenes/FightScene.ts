@@ -1,26 +1,34 @@
-/* Match view: arena, Raito and the loop. */
+/* Match view: arena, fighters and the loop. */
 import {Scene} from 'phaser';
 import type {GameObjects,Textures} from 'phaser';
 import {INK} from '../fighters/Fighter';
 import type {Ctx} from '../fighters/Fighter';
+import type {Rival} from '../fighters/Rival';
+import {OPPONENTS} from '../fighters/opponents';
 import {Raito} from '../fighters/Raito';
 import type {RaitoMove} from '../fighters/Raito';
-import {LAMPS,LAYERS,MIST_BACK,MIST_FRONT,drawGlow,drawLamp,drawMist,lampAngle,lampGlow,mistAt,mistCount,rowShift} from '../arena';
+import {star} from '../star';
+import {LAMPS,LAYERS,MIST_BACK,MIST_FRONT,drawGlow,drawLamp,drawMist,arenaScale,figureScale,lampAngle,lampGlow,mistAt,mistCount,rowShift,stageY} from '../arena';
 import type {LayerName,Mist,View} from '../arena';
 
 /* Game event that buttons and keys use to start a move */
 export const ACTION='action';
+/* Game event that makes the opponent attack and RaitoZ answer */
+export const RIVAL_ACTION='rival-action';
 
-const FX=-50;                      // Raito's position: room for the punch and kick on the right
+const FX=-50;                      // Raito's position without an opponent: room for the punch and kick on the right
 
 interface Lamp{i:number;box:GameObjects.Container;glow:GameObjects.Image}
 
 export class FightScene extends Scene{
   private raito!:Raito;
+  private rival:Rival|null=null;
+  /* Impact star: time since the attack started, when it shows, its size and place */
+  private fx={t:0,at:0,size:0,x:0,y:0};
   private time0=0;
-  private D=0;private S=1;private GX=0;private GY=0;
+  private D=0;private S=1;private F=1;private GX=0;private GY=0;
   private V:View={l:0,r:0,t:0,b:0};
-  private img!:Record<LayerName|'raito',GameObjects.Image>;
+  private img!:Record<LayerName|'fighters',GameObjects.Image>;
   private mistBack!:GameObjects.Container;
   private lampBox!:GameObjects.Container;
   private mistFront!:GameObjects.Container;
@@ -30,6 +38,7 @@ export class FightScene extends Scene{
 
   create(){
     this.raito=new Raito();
+    this.rival=OPPONENTS[this.registry.get('opponent') as number]?.create?.()??null;
     this.sprite('glow',256,256,drawGlow);
     this.sprite('mist',512,160,drawMist);
     this.sprite('lamp',200,280,drawLamp);
@@ -40,25 +49,34 @@ export class FightScene extends Scene{
     this.mistBack=this.add.container();
     const stage=layer('stage');
     this.lampBox=this.add.container();
-    const raito=layer('raito');
+    const fighters=layer('fighters');
     this.mistFront=this.add.container();
-    this.img={wall,back,front,stage,raito,shade:layer('shade')};
+    this.img={wall,back,front,stage,fighters,shade:layer('shade')};
 
     this.layout();
+    this.cameras.main.fadeIn(300,13,6,9);
     const act=(m:RaitoMove)=>this.raito.act(m);
     this.scale.on('resize',this.layout,this);
     this.game.events.on(ACTION,act);
+    this.game.events.on(RIVAL_ACTION,this.exchange,this);
     this.events.once('shutdown',()=>{
       this.scale.off('resize',this.layout,this);
       this.game.events.off(ACTION,act);
+      this.game.events.off(RIVAL_ACTION,this.exchange,this);
     });
   }
 
   update(_now:number,delta:number){
     const dt=Math.min(.05,delta/1000);this.time0+=dt;
-    this.raito.update(dt,this.time0);
+    this.raito.update(dt,this.time0);this.rival?.update(dt,this.time0);this.fx.t+=dt;
     this.moveArena(this.time0);
-    this.drawRaito();
+    this.drawFighters();
+  }
+
+  private exchange(move:string){
+    const {rival,raito}=this,e=rival?.exchanges[move];if(!rival||!e||rival.busy||raito.busy)return;
+    rival.act(move);raito.act(e.raito);
+    this.fx={t:0,at:e.at??0,size:e.size??0,x:0,y:0};
   }
 
   private canvas(key:string,w:number,h:number){
@@ -75,7 +93,9 @@ export class FightScene extends Scene{
     const t=this.canvas(key,w,h);draw(t.context);t.refresh();
   }
 
-  private world(k:Ctx,fx=0){const q=this.D*this.S;k.setTransform(q,0,0,q,this.D*this.GX+fx*q,this.D*this.GY)}
+  private world(k:Ctx){const q=this.D*this.S;k.setTransform(q,0,0,q,this.D*this.GX,this.D*this.GY)}
+  /* Coordinates of a fighter: the same size as at the end of the intro. flip = -1 mirrors the fighter. */
+  private place(k:Ctx,fx=0,flip=1){const q=this.D*this.S*this.F;k.setTransform(q*flip,0,0,q,this.D*this.GX+fx*q,this.D*this.GY)}
 
   /* Fits everything to the screen. Layers are drawn only here: at start and when the size changes. */
   private layout(){
@@ -83,8 +103,8 @@ export class FightScene extends Scene{
     const old=this.img.wall.texture.source[0];
     if(!w||!h||(D===this.D&&w===old.width&&h===old.height))return;
     const W=w/D,H=h/D;
-    this.D=D;const S=this.S=Math.min(H/740,W/600);
-    const GX=this.GX=W/2,GY=this.GY=H*(H>W?.71:.82);
+    this.D=D;const S=this.S=arenaScale(W,H);this.F=figureScale(W,H);
+    const GX=this.GX=W/2,GY=this.GY=stageY(W,H);
     const V=this.V={l:-GX/S,r:(W-GX)/S,t:-GY/S,b:(H-GY)/S};
 
     for(const key of Object.keys(LAYERS) as LayerName[]){
@@ -93,7 +113,7 @@ export class FightScene extends Scene{
       this.world(k);LAYERS[key](k,V);t.refresh();
       this.img[key].setTexture(key);
     }
-    this.canvas('raito',w,h);this.img.raito.setTexture('raito');
+    this.canvas('fighters',w,h);this.img.fighters.setTexture('fighters');
 
     for(const box of [this.mistBack,this.lampBox,this.mistFront]){
       box.removeAll(true);box.setPosition(D*GX,D*GY).setScale(D*S);
@@ -130,9 +150,18 @@ export class FightScene extends Scene{
     for(const {i,box,glow} of this.lamps){box.rotation=lampAngle(t,i);glow.alpha=lampGlow(t,i)}
   }
 
-  private drawRaito(){
-    const t=this.canvas('raito',this.scale.width,this.scale.height),k=t.context;
+  private drawFighters(){
+    const t=this.canvas('fighters',this.scale.width,this.scale.height),k=t.context;
     k.setTransform(1,0,0,1,0,0);k.clearRect(0,0,t.width,t.height);
-    this.world(k,FX);this.raito.draw(k);t.refresh();
+    const {rival,raito,fx}=this;
+    if(!rival){this.place(k,FX);raito.draw(k);t.refresh();return}
+    const x=rival.gap/2,drawRaito=()=>{this.place(k,-x);raito.draw(k)},drawRival=()=>{this.place(k,x,-1);rival.draw(k)};
+    this.place(k,x,-1);rival.drawTrail(k,rival.pose);
+    if(rival.inFront){drawRaito();drawRival()}else{drawRival();drawRaito()}
+    if(fx.at){
+      if(fx.t<fx.at+.03){const p=rival.hitPoint(rival.pose);fx.x=x-p.x;fx.y=p.y}   // the star stays where the hit landed
+      this.place(k);star(k,fx.x,fx.y,fx.size,fx.t-fx.at);
+    }
+    t.refresh();
   }
 }

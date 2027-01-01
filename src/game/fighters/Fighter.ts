@@ -19,6 +19,9 @@ export interface Pose{
 /* [duration in seconds, pose, easing] */
 export type Keyframe=[number,Pose,(t:number)=>number];
 
+/* Pose between a and b */
+export const blend=(a:Pose,b:Pose,k:number)=>{const o={...b};for(const p of Object.keys(b) as (keyof Pose)[])o[p]=lerp(a[p],b[p],k);return o};
+
 /* Solved skeleton: joint positions in the world */
 export interface Solved{
   p:Pose;b:number;time:number;ln:number;ha:number;
@@ -141,13 +144,65 @@ export class Pen{
     for(const d of[-.5,0,.5])this.line(d?INK:c.hi,d?2.6:2,[j.x+cos(m+d)*24,j.y+sin(m+d)*24],[j.x+cos(m+d)*12,j.y+sin(m+d)*12,j.x+cos(m+d*3)*5,j.y+sin(m+d*3)*5]);
   }
   at(q:Pt,a:number,f:()=>void,sx=1,sy=1){const g=this.g;g.save();g.translate(q.x,q.y);g.rotate(a);g.scale(sx,sy);f();g.restore()}
+
+  /* ---------- Body parts of a fighter in a gi ---------- */
+  foot(q:Pt,a:number,len:number,c:Tones){
+    this.at(q,a,()=>{
+      const p=new Path2D('M-13,-14 C-15,0 -22,8 -19,18 Q-16,25 -6,24 L40,25 Q55,25 53,15 Q50,7 34,3 Q18,-3 13,-14 Z');
+      this.shape(p,c,()=>{this.poly(c.mid,[-10,-16],[-10,14],[52,16],[52,-16]);this.poly(c.hi,[4,-14],[14,2,40,9],[34,2],[14,-4,12,-14]);});
+      for(const x of[38,44,49])this.line(INK,1.8,[x,10+(x-38)*.35],[x-2,16]);
+    },Math.max(.3,Math.abs(len))*Math.sign(len||1),1);
+  }
+  giLeg(h:Pt,k:Pt,a:Pt,ang:number,len:number,c:Tones,sk:Tones){
+    this.limb([[mix(k,a,.6),12],[a,12]],sk);
+    this.foot(a,ang,len,sk);
+    const hem=mix(k,a,.87);
+    this.limb([[h,34],[k,29],[hem,29,1]],c);
+    this.folds(k,h,hem,c);
+    const d=Math.atan2(a.y-k.y,a.x-k.x);
+    this.at(hem,d,()=>this.line(c.hi,2,[-7,-25],[-2,0,-7,25]));
+  }
+  /* Local x = forearm direction, -y = thumb side.
+     The right (near) hand is seen from the back, so the thumb is hidden.
+     The left (far) hand is seen from the palm side: the thumb locks the fingers. */
+  fist(q:Pt,a:number,c:Tones,palm?:boolean){
+    this.at(q,a,()=>{
+      const p=new Path2D('M-9,-11 Q2,-18 14,-19 L27,-19 Q34,-18 34,-10 Q38,-6 35,-1 Q38,4 34,8 Q34,16 27,17 L12,17 Q0,15 -9,11 Z');
+      this.shape(p,c,()=>{this.poly(c.mid,[-10,-22],[40,-22],[40,9],[10,10],[-10,6]);this.poly(c.hi,[4,-22],[38,-22],[38,-12],[16,-12]);});
+      if(palm){
+        for(const y of[-9.5,-.5,8.5])this.line(INK,2,[13,y],[33,y+.5]);      // bent fingers
+        this.line(INK,2,[12,-4],[10,6,13,15]);                                // fingertips in the palm
+        const t=new Path2D('M-3,-15 Q7,-22 15,-15 Q22,-8 23,1 Q22,8 16,6 Q12,0 7,-4 Q0,-6 -3,-15 Z');
+        this.shape(t,c,()=>{this.poly(c.mid,[-4,-22],[26,-22],[26,10],[17,6],[8,-6]);},4.5);
+        this.line(INK,1.6,[17,1],[20,-1,22,1]);                               // nail
+      }else{
+        for(const y of[-10,-1,8])this.line(INK,2,[24,y],[34,y]);              // gaps between the knuckles
+        for(const y of[-14,-5.5,3.5])this.line(c.lo,2,[21,y-2],[18,y,21,y+3]);
+      }
+    });
+  }
+  giArm(s:Pt,e:Pt,w:Pt,c:Tones,sk:Tones,palm?:boolean){
+    const d=Math.atan2(w.y-e.y,w.x-e.x);
+    this.limb([[e,17],[w,12]],sk);
+    this.fist(w,d,sk,palm);
+    const cuff=mix(e,w,.56);
+    this.limb([[s,30],[e,24],[cuff,25,1]],c);
+    this.folds(e,s,cuff,c);
+    this.at(cuff,d,()=>this.line(c.hi,2,[-7,-21],[-2,0,-7,21]));
+  }
+  /* Jacket hem: a panel over each thigh, follows the leg during kicks too */
+  giSkirt(s:Solved,h:Pt,k:Pt,c:Tones){
+    const w=pt(s.pel.x+sin(s.ln)*20,s.pel.y-cos(s.ln)*20),e=mix(h,k,.46),d=Math.atan2(k.y-h.y,k.x-h.x);
+    this.limb([[w,38],[h,39],[e,41+sin(s.time*2.1),1]],c);
+    this.at(e,d,()=>{this.line(c.hi,2,[-7,-36],[-2,0,-7,36]);this.line(INK,2.4,[-34,8],[-20,11,-9,7]);});
+  }
 }
 
 export abstract class Fighter<M extends string> extends Pen{
-  protected pose!:Solved;
-  private move:M|null=null;
+  pose!:Solved;                    // latest pose, set by update
+  protected move:M|null=null;
   private next:M|null=null;
-  private mt=0;
+  protected mt=0;
   private acc=0;
   private ready=false;
 
@@ -157,6 +212,8 @@ export abstract class Fighter<M extends string> extends Pen{
   protected abstract paint(s:Solved):void;
   /* One simulation step for the cloth (h seconds) */
   protected abstract cloth(s:Solved,time:number,h:number):void;
+
+  get busy(){return this.move!==null}
 
   /* Starts a move. A move pressed during another one waits for its turn. */
   act(n:M){if(this.move){this.next=n;return}this.move=n;this.mt=0}
@@ -174,15 +231,18 @@ export abstract class Fighter<M extends string> extends Pen{
   /* Draws a given pose without playing moves */
   drawPose(g:Ctx,s:Solved){this.g=g;this.paint(s)}
 
+  /* Skeleton for a pose at the given time */
+  solveAt(p:Pose,time:number,idle=1):Solved{return solve(this.body,p,time,idle)}
+
   private nextPose(dt:number,time:number){
-    const p=this.currentPose(dt);return solve(this.body,p,time,this.move?0:1);
+    const p=this.currentPose(dt);return this.solveAt(p,time,this.move?0:1);
   }
 
   private currentPose(dt:number):Pose{
     if(!this.move)return this.stance;
     this.mt+=dt;let t=this.mt,from=this.stance;
     for(const [d,to,e] of this.moves[this.move]){
-      if(t<d){const k=e(t/d),o={...to};for(const p of Object.keys(to) as (keyof Pose)[])o[p]=lerp(from[p],to[p],k);return o}
+      if(t<d)return blend(from,to,e(t/d));
       t-=d;from=to;}
     this.move=this.next;this.next=null;this.mt=0;return this.stance;
   }

@@ -2,12 +2,17 @@
 import {TAU,cap,mix,pt,solve} from './Fighter';
 import type {Ctx,Pose,Pt} from './Fighter';
 import {B,P,STANCE} from './Raito';
+import {Haneul} from './opponents/haneul';
+import {RautaRane} from './opponents/rautaRane';
+import type {Rival} from './Rival';
 import {radial} from '../arena';
 
 const sin=Math.sin, cos=Math.cos;
 
 export interface Opponent{
   name:string;
+  style?:string;                 // martial art on the versus screen
+  create?:()=>Rival;             // the playable character, missing until it is made
   p:Partial<Pose>;               // pose, missing values come from Raito's basic stance
   x?:number;                     // offset on the card
   bulk?:number;                  // body thickness
@@ -17,8 +22,8 @@ export interface Opponent{
 
 /* Same skeleton as Raito, different poses and features. The fighters face left. */
 export const OPPONENTS:Opponent[]=[
- {name:'Nyrkkeilijä',glove:1,shorts:1,p:{lean:.17,head:.12,nhx:86,nhy:-4,fhx:142,fhy:-34}},
- {name:'Taekwondo',gi:1,x:70,p:{px:40,py:-262,lean:-.72,head:.4,hyaw:1.3,nhx:-50,nhy:80,fhx:60,fhy:20,nax:205,nay:-468,na:-.75,fax:70}},
+ {name:'Rauta-Rane',style:'Nyrkkeilijä',create:()=>new RautaRane(),glove:1,shorts:1,p:{lean:.17,head:.12,nhx:86,nhy:-4,fhx:142,fhy:-34}},
+ {name:'Haneul',style:'Taekwondo',create:()=>new Haneul(),gi:1,x:70,p:{px:40,py:-262,lean:-.72,head:.4,hyaw:1.3,nhx:-50,nhy:80,fhx:60,fhy:20,nax:205,nay:-468,na:-.75,fax:70}},
  {name:'Karateka',gi:1,p:{px:-6,py:-196,lean:.04,yaw:.5,nhx:-62,nhy:96,fhx:215,fhy:0,nax:-168,nay:-25,na:0,fax:122},x:20},
  {name:'Painija',bulk:1.2,open:1,singlet:1,p:{px:-40,py:-196,lean:.78,head:-.55,nhx:104,nhy:84,fhx:140,fhy:44,nax:-120,fax:86}},
  {name:'Judoka',gi:1,open:1,bulk:1.1,p:{py:-234,lean:.06,nhx:92,nhy:34,fhx:136,fhy:-42,nay:-25,na:0,nax:-96}},

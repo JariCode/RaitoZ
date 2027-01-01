@@ -13,12 +13,13 @@ export const RED='#c9202c';
 export const REDLO='#8c1320', WHITE='#f8f0e2', WHITELO='#c9b8a6';
 
 /* ---------- Measurements, poses and moves ---------- */
-export type RaitoMove='punch'|'kick';
+export type RaitoMove='punch'|'kick'|'high'|'slip'|'block'|'cross'|'far'|'tough'|'duck';
 export const B:Body={torso:165,chest:142,sw:64,sd:42,hw:30,thigh:132,shin:126,upper:90,fore:84};
 
 export const STANCE:Pose={px:-8,py:-236,lean:.1,yaw:.72,hyaw:.8,head:.02,
   nhx:46,nhy:12,fhx:130,fhy:-22, nax:-112,nay:-38,na:.38,nl:1, fax:92,fay:-25,fa:0,fl:1};
 export const P=(o:Partial<Pose>):Pose=>({...STANCE,...o});
+const GUARD=P({px:6,lean:.13,nhx:80,nhy:-4,fhx:98,fhy:-22});
 const MOVES:Record<RaitoMove,Keyframe[]>={
   punch:[
     [.09,P({px:-20,py:-230,lean:.04,yaw:.5,hyaw:.65,nhx:-6,nhy:22,fhx:116}),both],
@@ -32,7 +33,25 @@ const MOVES:Record<RaitoMove,Keyframe[]>={
     [.09,P({px:56,py:-258,lean:-.38,yaw:.95,hyaw:1.35,head:.22,nhx:-66,nhy:92,fhx:78,fhy:-16,nax:290,nay:-362,na:-1.85,fl:.6}),out],
     [.14,P({px:59,py:-258,lean:-.4,yaw:.95,hyaw:1.35,head:.22,nhx:-68,nhy:94,fhx:78,fhy:-16,nax:293,nay:-364,na:-1.85,fl:.6}),both],
     [.12,P({px:44,py:-250,lean:-.14,yaw:1,hyaw:1.1,head:.08,nhx:2,nhy:48,fhx:92,fhy:-20,nax:114,nay:-170,na:-.3,fl:.8}),both],
-    [.22,STANCE,both]]
+    [.22,STANCE,both]],
+  high:[                                            // high punch with a step forward
+    [.09,P({px:0,py:-232,lean:.06,yaw:.5,hyaw:.65,nhx:-6,nhy:22,fhx:116,fax:118,fay:-40}),both],
+    [.085,P({px:72,py:-226,lean:.27,yaw:1.95,hyaw:1.5,head:-.08,nhx:212,nhy:-50,fhx:46,fhy:-16,nax:-62,nay:-46,na:.62,fax:134}),out],
+    [.14,P({px:75,py:-225,lean:.28,yaw:2,hyaw:1.52,head:-.08,nhx:214,nhy:-50,fhx:44,fhy:-16,nax:-62,nay:-46,na:.62,fax:134}),both],
+    [.16,P({px:30,py:-230,lean:.14,yaw:1.3,hyaw:1.1,nhx:96,nhy:-2,fhx:96,fhy:-28,nax:-86,nay:-46,na:.48,fax:112,fay:-36}),both],
+    [.18,STANCE,both]],
+  slip:[                                            // leans back out of reach
+    [.1,STANCE,both],[.12,P({px:-34,py:-226,lean:-.16,head:-.06,nhx:52,nhy:-10,fhx:96,fhy:-26}),out],[.34,P({px:-46,py:-222,lean:-.27,head:-.02,nhx:54,nhy:-14,fhx:92,fhy:-28}),both],[.3,STANCE,both]],
+  block:[                                           // blocks a kick to the body
+    [.16,GUARD,both],[.09,GUARD,both],[.09,P({px:-28,py:-226,lean:-.04,nhx:60,nhy:0,fhx:80,fhy:-18}),out],[.16,P({px:-30,py:-226,lean:-.04,nhx:60,nhy:0,fhx:80,fhy:-18}),both],[.24,STANCE,both]],
+  cross:[[.26,STANCE,both],[.12,P({px:-2,py:-222,lean:.04,head:-.14,nhx:58,nhy:-112,fhx:84,fhy:-104}),both],[.12,P({px:-2,py:-222,lean:.04,head:-.14,nhx:58,nhy:-112,fhx:84,fhy:-104}),both],
+    [.08,P({px:-16,py:-194,lean:.1,head:-.06,nhx:56,nhy:-100,fhx:82,fhy:-92}),out],[.08,P({px:-18,py:-192,lean:.1,head:-.06,nhx:56,nhy:-98,fhx:82,fhy:-90}),both],[.14,P({px:-48,py:-204,lean:-.06,nhx:52,nhy:-60,fhx:88,fhy:-60,nax:-116}),both],[.3,STANCE,both]],   // arms crossed above the head
+  far:[[.1,STANCE,both],[.2,P({px:-66,lean:.1,nhx:80,nhy:-4,fhx:98,fhy:-22,nax:-172,fax:16}),both],[.04,P({px:-66,lean:.1,nhx:80,nhy:-4,fhx:98,fhy:-22,nax:-172,fax:16}),both],
+    [.09,P({px:-92,py:-226,lean:-.06,nhx:60,nhy:0,fhx:80,fhy:-18,nax:-178,fax:10}),out],[.2,P({px:-94,py:-226,lean:-.06,nhx:60,nhy:0,fhx:80,fhy:-18,nax:-178,fax:10}),both],[.3,STANCE,both]],   // steps back from the side kick and blocks
+  tough:[                                           // barely notices the hit
+    [.23,STANCE,both],[.05,P({px:-10,lean:.05}),out],[.2,STANCE,both]],
+  duck:[                                            // ducks under the kick
+    [.1,STANCE,both],[.15,P({px:-16,py:-160,lean:.5,head:.1,nhx:66,nhy:-20,fhx:104,fhy:-34,nax:-112}),out],[.16,P({px:-12,py:-156,lean:.53,head:.1,nhx:66,nhy:-20,fhx:104,fhy:-34,nax:-112}),both],[.3,STANCE,both]],
 };
 
 /* Position of the headband knot behind the head */
@@ -53,56 +72,6 @@ export class Raito extends Fighter<RaitoMove>{
   }
 
   /* ---------- Body parts ---------- */
-  private foot(q:Pt,a:number,len:number,c:Tones){
-    this.at(q,a,()=>{
-      const p=new Path2D('M-13,-14 C-15,0 -22,8 -19,18 Q-16,25 -6,24 L40,25 Q55,25 53,15 Q50,7 34,3 Q18,-3 13,-14 Z');
-      this.shape(p,c,()=>{this.poly(c.mid,[-10,-16],[-10,14],[52,16],[52,-16]);this.poly(c.hi,[4,-14],[14,2,40,9],[34,2],[14,-4,12,-14]);});
-      for(const x of[38,44,49])this.line(INK,1.8,[x,10+(x-38)*.35],[x-2,16]);
-    },Math.max(.3,Math.abs(len))*Math.sign(len||1),1);
-  }
-  private leg(h:Pt,k:Pt,a:Pt,ang:number,len:number,c:Tones,sk:Tones){
-    this.limb([[mix(k,a,.6),12],[a,12]],sk);
-    this.foot(a,ang,len,sk);
-    const hem=mix(k,a,.87);
-    this.limb([[h,34],[k,29],[hem,29,1]],c);
-    this.folds(k,h,hem,c);
-    const d=Math.atan2(a.y-k.y,a.x-k.x);
-    this.at(hem,d,()=>this.line(c.hi,2,[-7,-25],[-2,0,-7,25]));
-  }
-  /* Local x = forearm direction, -y = thumb side.
-     The right (near) hand is seen from the back, so the thumb is hidden.
-     The left (far) hand is seen from the palm side: the thumb locks the fingers. */
-  private fist(q:Pt,a:number,c:Tones,palm?:boolean){
-    this.at(q,a,()=>{
-      const p=new Path2D('M-9,-11 Q2,-18 14,-19 L27,-19 Q34,-18 34,-10 Q38,-6 35,-1 Q38,4 34,8 Q34,16 27,17 L12,17 Q0,15 -9,11 Z');
-      this.shape(p,c,()=>{this.poly(c.mid,[-10,-22],[40,-22],[40,9],[10,10],[-10,6]);this.poly(c.hi,[4,-22],[38,-22],[38,-12],[16,-12]);});
-      if(palm){
-        for(const y of[-9.5,-.5,8.5])this.line(INK,2,[13,y],[33,y+.5]);      // bent fingers
-        this.line(INK,2,[12,-4],[10,6,13,15]);                                // fingertips in the palm
-        const t=new Path2D('M-3,-15 Q7,-22 15,-15 Q22,-8 23,1 Q22,8 16,6 Q12,0 7,-4 Q0,-6 -3,-15 Z');
-        this.shape(t,c,()=>{this.poly(c.mid,[-4,-22],[26,-22],[26,10],[17,6],[8,-6]);},4.5);
-        this.line(INK,1.6,[17,1],[20,-1,22,1]);                               // nail
-      }else{
-        for(const y of[-10,-1,8])this.line(INK,2,[24,y],[34,y]);              // gaps between the knuckles
-        for(const y of[-14,-5.5,3.5])this.line(c.lo,2,[21,y-2],[18,y,21,y+3]);
-      }
-    });
-  }
-  private arm(s:Pt,e:Pt,w:Pt,c:Tones,sk:Tones,palm?:boolean){
-    const d=Math.atan2(w.y-e.y,w.x-e.x);
-    this.limb([[e,17],[w,12]],sk);
-    this.fist(w,d,sk,palm);
-    const cuff=mix(e,w,.56);
-    this.limb([[s,30],[e,24],[cuff,25,1]],c);
-    this.folds(e,s,cuff,c);
-    this.at(cuff,d,()=>this.line(c.hi,2,[-7,-21],[-2,0,-7,21]));
-  }
-  /* Jacket hem: a panel over each thigh, follows the leg during kicks too */
-  private skirt(s:Solved,h:Pt,k:Pt,c:Tones){
-    const w=pt(s.pel.x+sin(s.ln)*20,s.pel.y-cos(s.ln)*20),e=mix(h,k,.46),d=Math.atan2(k.y-h.y,k.x-h.x);
-    this.limb([[w,38],[h,39],[e,41+sin(s.time*2.1),1]],c);
-    this.at(e,d,()=>{this.line(c.hi,2,[-7,-36],[-2,0,-7,36]);this.line(INK,2.4,[-34,8],[-20,11,-9,7]);});
-  }
   private torso(s:Solved){
     const g=this.g;
     const {yaw,hyaw}=s.p,T=B.torso+s.b*2,C=B.chest;
@@ -217,13 +186,13 @@ export class Raito extends Fighter<RaitoMove>{
     g.fillStyle='#1d090d99';
     for(const[a]of[[s.na],[s.fa]]){const k=Math.max(0,1+(a.y+26)/170);if(k>0){g.beginPath();g.ellipse(a.x+16,1,46*k,8*k,0,0,TAU);g.fill();}}
     this.ribbon(this.band[1],9,13,[WHITELO],['#a08e80']);this.ribbon(this.band[0],10,15,[WHITE],[WHITELO]);
-    this.arm(s.fs,s.fe,s.fw,GIFAR,SKINFAR,true);
-    this.leg(s.fh,s.fk,s.fa,s.p.fa,s.p.fl,GIFAR,SKINFAR);
-    this.leg(s.nh,s.nk,s.na,s.p.na,s.p.nl,GI,SKIN);
-    this.skirt(s,s.fh,s.fk,GIFAR);this.skirt(s,s.nh,s.nk,GI);
+    this.giArm(s.fs,s.fe,s.fw,GIFAR,SKINFAR,true);
+    this.giLeg(s.fh,s.fk,s.fa,s.p.fa,s.p.fl,GIFAR,SKINFAR);
+    this.giLeg(s.nh,s.nk,s.na,s.p.na,s.p.nl,GI,SKIN);
+    this.giSkirt(s,s.fh,s.fk,GIFAR);this.giSkirt(s,s.nh,s.nk,GI);
     this.torso(s);
     this.ribbon(this.belt[1],15,17,[WHITE,RED],[WHITELO,REDLO]);this.ribbon(this.belt[0],15,18,[RED,WHITE],[REDLO,WHITELO]);
     this.knot(s);this.head(s);
-    this.arm(s.ns,s.ne,s.nw,GI,SKIN);
+    this.giArm(s.ns,s.ne,s.nw,GI,SKIN);
   }
 }

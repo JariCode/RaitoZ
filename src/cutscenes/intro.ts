@@ -3,7 +3,7 @@ import {INK,TAU,clamp,curve,inn,lerp,mix,out,both,pt,seg,simulate,solve} from '.
 import type {Pen,Pt} from '../game/fighters/Fighter';
 import {B,GI,P,RED,REDLO,Raito,SKIN,WHITE,WHITELO,tieAt} from '../game/fighters/Raito';
 import {backView} from '../game/fighters/raitoBack';
-import {Arena,STAIRS,calm,radial,rng,sprite,sprites} from '../game/arena';
+import {Arena,STAIRS,arenaScale,calm,figureScale,radial,rng,sprite,sprites} from '../game/arena';
 import type {Draw,Scene,Stage} from './stage';
 
 const sin=Math.sin, cos=Math.cos;
@@ -238,13 +238,12 @@ function door(pen:Pen,leaf:HTMLCanvasElement,s:number,th:number){const g=pen.g; 
     g.restore();}
   const a=at1(0),b=at1(1);pen.poly(`rgba(13,6,9,${.55*sin(th)})`,[a[0],a[1]],[b[0],b[1]],[b[0],b[2]],[a[0],a[2]]);
 }
-const arenaScale=(st:Stage)=>Math.min(st.H/740,st.W/600);
 function makeDoors(st:Stage):Draw{
   const leaf=makeLeaf(),arena=new Arena();
   let fits=-1;
   return (t,_dt,time)=>{
     if(fits!==st.fits){                                            // the arena is redrawn only when the size changes
-      fits=st.fits;const S=arenaScale(st);
+      fits=st.fits;const S=arenaScale(st.W,st.H);
       arena.layout(st.W,st.H,st.D,S,st.W/2,st.H/2+(st.Y0*.3+145)*st.U-30*S,Math.ceil(S*180));
     }
     sceneDoors(st,leaf,arena,t,time);
@@ -262,7 +261,7 @@ function sceneDoors(st:Stage,leaf:HTMLCanvasElement,arena:Arena,t:number,time:nu
   // foot position on screen and in the arena: the camera moves the arena so that each step lands on the stairs and the stage
   const feet=lerp(DB+66,Y0*.3+145,go),ON_STAGE=30,linear=(x:number)=>x;
   const followRaito=()=>{
-    const at=lerp(lerp(STAIRS.bottom,STAIRS.top,seg(t,3.6,5.5,linear)),ON_STAGE,seg(t,5.5,6)),S=arenaScale(st);
+    const at=lerp(lerp(STAIRS.bottom,STAIRS.top,seg(t,3.6,5.5,linear)),ON_STAGE,seg(t,5.5,6)),S=arenaScale(st.W,st.H);
     arena.shift=(feet-(Y0*.3+145))*st.U-(at-ON_STAGE)*S;
   };
   // the arena through the doorway
@@ -293,7 +292,7 @@ function sceneDoors(st:Stage,leaf:HTMLCanvasElement,arena:Arena,t:number,time:nu
   }
   // Raito is in front of the doors all the time
   cam(1,ox,oy);
-  const k=lerp(.8,.45,go);
+  const k=lerp(.8,figureScale(st.W,st.H)*arenaScale(st.W,st.H)/st.U,go);
   g.save();g.translate(0,feet);g.scale(k,k);
   g.fillStyle='#14080b80';g.beginPath();g.ellipse(0,0,110,14,0,0,TAU);g.fill();
   backView(pen,time,clamp(into*8)*clamp((1-into)*6));g.restore();

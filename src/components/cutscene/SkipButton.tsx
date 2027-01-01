@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 export function SkipButton({ onSkip }: { onSkip: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onSkip();
+      // a held key must not skip the next screen too
+      if (e.key === 'Escape' && !e.repeat) onSkip();
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { CANVAS, Game, Scale } from 'phaser';
+import { OPPONENTS } from './fighters/opponents';
 import { FightScene } from './scenes/FightScene';
 
 /* Pixel ratio: a sharp image on dense screens, but at most 2600 pixels */
@@ -37,7 +38,7 @@ export function PhaserGame({ gameRef, opponent }: Props) {
         scale: { mode: Scale.NONE, ...measure(parent) },
         scene: [FightScene],
       });
-      // the match reads the opponent from here once opponents are in the game
+      // the match reads the opponent from here
       game.registry.set('opponent', opponent);
       gameRef.current = game;
     };
@@ -62,11 +63,14 @@ export function PhaserGame({ gameRef, opponent }: Props) {
     };
   }, [gameRef, opponent]);
 
+  const rival = OPPONENTS[opponent];
+  const fighters = rival?.create ? `RaitoZ ja ${rival.name} vastakkain` : 'RaitoZ taisteluasennossa';
+
   return (
     <div
       ref={parentRef}
       role="img"
-      aria-label="RaitoZ taisteluasennossa maanalaisessa kumite-salissa"
+      aria-label={`${fighters} maanalaisessa kumite-salissa`}
       style={{ width: '100%', height: '100%', overflow: 'hidden' }}
     />
   );

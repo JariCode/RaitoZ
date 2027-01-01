@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Arena } from '../../game/arena';
+import { Arena, figureScale } from '../../game/arena';
 import type { LampSpot } from '../../game/arena';
 import { Raito } from '../../game/fighters/Raito';
 import { Logo } from '../Logo';
@@ -22,6 +22,7 @@ export function Hero({ onStart, onContinue }: Props) {
 
     const arena = new Arena(LAMPS);
     const raito = new Raito();
+    let size = 1; // size of Raito compared to the arena
     let time = 0;
     let last = 0;
     let raf = 0;
@@ -30,7 +31,7 @@ export function Hero({ onStart, onContinue }: Props) {
       time += dt;
       raito.update(dt, time);
       arena.draw(g, time);
-      arena.world(g, FX);
+      arena.world(g, FX, size);
       raito.draw(g);
       arena.drawFront(g, time);
     };
@@ -46,6 +47,7 @@ export function Hero({ onStart, onContinue }: Props) {
       const D = Math.min(devicePixelRatio || 1, 2, 2600 / Math.max(W, H));
       cv.width = Math.round(W * D);
       cv.height = Math.round(H * D);
+      size = figureScale(W, H);
       // in portrait the logo is on top with Raito below it, in landscape Raito is on the right and the logo on the left
       const tall = W < H * 1.1;
       const S = tall ? Math.min(H / 1010, W / 560) : Math.min(H / 720, W / 1000);
