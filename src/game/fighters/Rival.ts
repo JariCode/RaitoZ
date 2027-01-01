@@ -89,6 +89,16 @@ export type HoldLayer =
   | { rival: (g: Ctx) => void }
   | ((g: Ctx) => void);
 
+/* Lighting of the introduction, when it is not the usual one: darkness of the hall and of the figure 0–1, strength and width of the spotlight,
+   colours of the beam, of the floor in the middle and at the edge, and of the glow */
+export interface Lights {
+  room: number;
+  on: number;
+  wide: number;
+  colors: readonly [string, string, string, string];
+  figure: number;
+}
+
 const STEP = 110; // length of a step
 const BEHIND = 90; // room for a foot or the head at the edge of the screen
 
@@ -175,9 +185,18 @@ export abstract class Rival extends Fighter<string> {
     return false;
   }
 
-  /* What RaitoZ aims at right now */
+  /* A strike hit nothing */
+  whiffed() {}
+
+  /* What RaitoZ aims at right now. An exposed opponent is not in his stance, so he aims at where the opponent really is. */
   get marks(): Record<Zone, Pt> {
-    return this.targets;
+    if (!this.exposed) return this.targets;
+    const s = this.pose;
+    return {
+      head: this.onStage(pt(s.head.x + 10, s.head.y - 30)),
+      body: this.onStage(mix(s.pel, s.chest, 0.45)),
+      leg: this.onStage(s.fk),
+    };
   }
 
   /* Height of the top of the screen above the floor */
@@ -323,6 +342,14 @@ export abstract class Rival extends Fighter<string> {
   abstract entrance(t: number): { pose: Pose; x: number; hidden?: boolean };
   /* Is he only a shadow until he steps into the light? */
   readonly shadowed: boolean = true;
+  /* His own lighting */
+  lights(_t: number): Lights | null {
+    return null;
+  }
+
+  /* What shows even when the figure is in the dark */
+  drawInDark(_g: Ctx, _s: Solved, _t: number) {}
+
   /* Times of the impact stars in the introduction, in seconds, and their centre */
   readonly impacts: readonly number[] = [];
   impactPoint(s: Solved): Pt {

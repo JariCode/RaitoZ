@@ -4,7 +4,7 @@ import { INK, TAU, both, blend, cap, clamp, inn, lerp, mix, out, pt, seg, solve 
 import type { Body, Ctx, Joint, Keyframe, Pose, Pt, Solved, Tones } from '../Fighter';
 import { B } from '../Raito';
 import { P } from '../raitoMoves';
-import type { Hurt, Zone } from '../raitoMoves';
+import type { Hurt } from '../raitoMoves';
 import { Rival } from '../Rival';
 import type { Exchange, Puff, Stop } from '../Rival';
 import { bomb, smoke } from '../../smoke';
@@ -647,13 +647,6 @@ export class Kiri extends Rival {
 
   get dodging() {
     return this.hidden || (this.move === 'dodge' && !this.spot.at);
-  }
-
-  /* While he rises from the smoke, RaitoZ aims at where he really is */
-  get marks(): Record<Zone, Pt> {
-    if (!this.exposed) return this.targets;
-    const s = this.pose;
-    return { head: pt(s.head.x + 10, s.head.y - 30), body: mix(s.pel, s.chest, 0.45), leg: s.fk };
   }
 
   takeHit(does: Hurt) {

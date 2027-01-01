@@ -13,6 +13,7 @@ import { Kuroda } from './opponents/kuroda';
 import { Long } from './opponents/long';
 import { RautaRane } from './opponents/rautaRane';
 import { Singha } from './opponents/singha';
+import { Varjo } from './opponents/varjo';
 import type { Rival } from './Rival';
 import { radial } from '../arena';
 
@@ -261,7 +262,10 @@ export const OPPONENTS: Opponent[] = [
     },
   },
   {
-    name: 'Hallitseva mestari',
+    name: 'Varjo',
+    style: 'Hallitseva mestari',
+    create: () => new Varjo(),
+    split: 5.1,
     boss: 1,
     bulk: 1.17,
     shorts: 1,

@@ -118,6 +118,22 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['jab', 'Suora (heikko)'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Varjo: [
+    ['combo', 'Suorat ja yläkoukku'],
+    ['teep', 'Etupotku'],
+    ['low', 'Potku reiteen'],
+    ['round', 'Potku kylkeen'],
+    ['high', 'Potku päähän'],
+    ['knee', 'Hyppypolvi'],
+    ['shoulderThrow', 'Olkaheitto'],
+    ['takedown', 'Paini ja lyönnit'],
+    ['armBar', 'Jujigatame'],
+    ['keyLock', 'Udegarami'],
+    ['triangle', 'Kolmiokuristus'],
+    ['rearChoke', 'Kuristus takaa'],
+    ['ankleLock', 'Jalkalukko'],
+    ['hit', 'RaitoZ potkaisee'],
+  ],
 };
 
 interface Props {

@@ -12,6 +12,7 @@ const SPLIT = 3.25; // start of the split screen, unless the opponent has a long
 const VERSUS = 2.95; // length of the split screen
 const CREAM = '#f8ead2';
 const DARK = '#0d0609';
+const WARM = ['#ffe3b0', '#ffe3b0', '#f0b27a', '#e8935a'] as const; // spotlight
 
 /* One scene, because there is no fade between the two parts */
 export const versusScenes = (o: Opponent): Scene[] => [
@@ -55,42 +56,45 @@ function versus(st: Stage, o: Opponent) {
     }
     arena.draw(g, time);
     arena.drawFront(g, time, false);
+    const own = rival.lights(t);
+    const [beam, middle, rim, glow] = own?.colors ?? WARM;
+    const wide = own?.wide ?? 1;
     cam();
-    g.globalAlpha = 0.8;
+    g.globalAlpha = own?.room ?? 0.8;
     fill(DARK);
     g.globalAlpha = 1;
     // spotlight: the origin is on the stage, and the units are those of the fighter
     arena.world(g, 0, size);
     const top = arena.V.t / size;
-    const on = 0.25 + 0.75 * seg(t, 0.1, 0.9);
+    const on = own?.on ?? 0.25 + 0.75 * seg(t, 0.1, 0.9);
     g.globalAlpha = on * 0.5;
     const q = g.createLinearGradient(0, top, 0, 0);
-    q.addColorStop(0, '#ffe3b000');
-    q.addColorStop(0.3, '#ffe3b066');
-    q.addColorStop(1, '#ffe3b0b0');
+    q.addColorStop(0, beam + '00');
+    q.addColorStop(0.3, beam + '66');
+    q.addColorStop(1, beam + 'b0');
     g.fillStyle = q;
     g.beginPath();
-    g.moveTo(-46, top);
-    g.lineTo(46, top);
-    g.lineTo(210, 0);
-    g.lineTo(-210, 0);
+    g.moveTo(-46 * wide, top);
+    g.lineTo(46 * wide, top);
+    g.lineTo(210 * wide, 0);
+    g.lineTo(-210 * wide, 0);
     g.fill();
     g.globalAlpha = on;
     radial(
       g,
       0,
       0,
-      235,
+      235 * wide,
       [
-        [0, '#ffe3b0d0'],
-        [0.7, '#f0b27a70'],
-        [1, '#f0b27a00'],
+        [0, middle + 'd0'],
+        [0.7, rim + '70'],
+        [1, rim + '00'],
       ],
       0.17,
     );
-    radial(g, 0, -260, 330, [
-      [0, '#e8935a70'],
-      [1, '#e8935a00'],
+    radial(g, 0, -260, 330 * wide, [
+      [0, glow + '70'],
+      [1, glow + '00'],
     ]);
     g.globalAlpha = 1;
     const { pose, x, hidden } = rival.entrance(t);
@@ -120,13 +124,17 @@ function versus(st: Stage, o: Opponent) {
       g.drawImage(g.canvas, jolt * sin(t * 70) * unit, jolt * cos(t * 60) * unit);
     }
     // the fighter is a shadow until he steps into the light
-    const dark = rival.shadowed ? 1 - seg(t, 0.5, 1.45) : 0;
+    const dark = own?.figure ?? (rival.shadowed ? 0.72 * (1 - seg(t, 0.5, 1.45)) : 0);
     if (dark > 0) {
       cam();
-      g.globalAlpha = dark * 0.72;
+      g.globalAlpha = dark;
       fill(DARK);
       g.globalAlpha = 1;
     }
+    arena.world(g, 0, size);
+    g.translate(x, 0);
+    g.scale(-rival.size, rival.size);
+    rival.drawInDark(g, s, t);
   };
 
   /* Slanted split: left and right on a wide screen, top and bottom on a tall one */

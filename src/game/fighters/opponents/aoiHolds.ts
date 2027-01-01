@@ -30,10 +30,13 @@ export const GAP = 400; // distance between the fighters
 /* X runs from Aoi (-200) towards RaitoZ (200). KP = Aoi, feet on the floor, dir -1 = turned around. VP = RaitoZ, feet measured from his pelvis.
    rot = the whole body turns around the pelvis. Grips: gj = collar and sleeve, gc = presses the shoulders down, lk = Aoi holds RaitoZ's wrist. */
 type Foot = [number, number];
-const KP = (X: number, py: number, n: Foot, f: Foot, q: Partial<Pose> = {}): Pose => {
-  const px = (X + GAP / 2) * (q.dir ?? 1);
-  return { ...STANCE, px, py, nax: px + n[0], nay: n[1], fax: px + f[0], fay: f[1], na: 0, fa: 0, ...q };
-};
+const from =
+  (stance: Pose) =>
+  (X: number, py: number, n: Foot, f: Foot, q: Partial<Pose> = {}): Pose => {
+    const px = (X + GAP / 2) * (q.dir ?? 1);
+    return { ...stance, px, py, nax: px + n[0], nay: n[1], fax: px + f[0], fay: f[1], na: 0, fa: 0, ...q };
+  };
+const KP = from(STANCE);
 const VP = (X: number, py: number, n: Foot, f: Foot, q: Partial<Pose> = {}): Pose => {
   const px = GAP / 2 - X;
   return {
@@ -92,112 +95,151 @@ const TAP = (up: Pose, down: Pose, n: number, d: number) =>
     [d, down, inn],
   ]).flat();
 
-/* The shoulder throw starts both the throw and the arm lock */
-const SHOULDER: Keyframe[] = [
-  [
-    0.17,
-    KP(-96, -224, [-96, -38], [84, -25], {
-      lean: 0.14,
-      yaw: 0.75,
-      nhx: 120,
-      nhy: -6,
-      fhx: 150,
-      fhy: -20,
-      na: 0.36,
-    }),
-    both,
-  ],
-  [
-    0.13,
-    KP(8, -214, [46, -30], [-40, -34], {
-      lean: 0.06,
-      yaw: 0.12,
-      hyaw: 0.1,
-      nhx: 70,
-      nhy: -10,
-      fhx: 118,
-      fhy: -20,
-      nl: 0.5,
-      fl: 0.5,
-    }),
-    both,
-  ],
-  [
-    0.12,
-    KP(72, -168, [-34, -26], [30, -26], {
-      dir: -1,
-      lean: 0.3,
-      yaw: 1,
-      hyaw: 1,
-      nhx: 62,
-      nhy: -22,
-      fhx: 70,
-      fhy: -34,
-      lk: 1,
-    }),
-    out,
-  ],
-  [
-    0.17,
-    KP(74, -206, [-24, -26], [38, -26], {
-      dir: -1,
-      lean: 0.78,
-      yaw: 1.1,
-      hyaw: 1.1,
-      nhx: 66,
-      nhy: 36,
-      fhx: 84,
-      fhy: 30,
-      lk: 1,
-    }),
-    both,
-  ],
-  [
-    0.13,
-    KP(78, -214, [-24, -26], [40, -26], {
-      dir: -1,
-      lean: 1.12,
-      yaw: 1.1,
-      hyaw: 1.1,
-      nhx: 70,
-      nhy: 84,
-      fhx: 92,
-      fhy: 78,
-      lk: 1,
-    }),
-    (t) => t,
-  ],
-  [
-    0.12,
-    KP(96, -204, [-26, -26], [42, -26], {
-      dir: -1,
-      lean: 1.08,
-      yaw: 1.1,
-      hyaw: 1.1,
-      nhx: 44,
-      nhy: 112,
-      fhx: 62,
-      fhy: 112,
-      lk: 1,
-    }),
-    (t) => t,
-  ],
-  [
-    0.1,
-    KP(112, -190, [-28, -26], [44, -26], {
-      dir: -1,
-      lean: 0.6,
-      yaw: 1.1,
-      hyaw: 1.1,
-      nhx: 66,
-      nhy: 70,
-      fhx: 84,
-      fhy: 74,
-      lk: 1,
-    }),
-    inn,
-  ],
-];
+/* The shoulder throw starts both the throw and the arm lock. Varjo uses it from his own stance. */
+const shoulder = (stance: Pose): Keyframe[] => {
+  const KP = from(stance);
+  return [
+    [
+      0.17,
+      KP(-96, -224, [-96, -38], [84, -25], {
+        lean: 0.14,
+        yaw: 0.75,
+        nhx: 120,
+        nhy: -6,
+        fhx: 150,
+        fhy: -20,
+        na: 0.36,
+      }),
+      both,
+    ],
+    [
+      0.13,
+      KP(8, -214, [46, -30], [-40, -34], {
+        lean: 0.06,
+        yaw: 0.12,
+        hyaw: 0.1,
+        nhx: 70,
+        nhy: -10,
+        fhx: 118,
+        fhy: -20,
+        nl: 0.5,
+        fl: 0.5,
+      }),
+      both,
+    ],
+    [
+      0.12,
+      KP(72, -168, [-34, -26], [30, -26], {
+        dir: -1,
+        lean: 0.3,
+        yaw: 1,
+        hyaw: 1,
+        nhx: 62,
+        nhy: -22,
+        fhx: 70,
+        fhy: -34,
+        lk: 1,
+      }),
+      out,
+    ],
+    [
+      0.17,
+      KP(74, -206, [-24, -26], [38, -26], {
+        dir: -1,
+        lean: 0.78,
+        yaw: 1.1,
+        hyaw: 1.1,
+        nhx: 66,
+        nhy: 36,
+        fhx: 84,
+        fhy: 30,
+        lk: 1,
+      }),
+      both,
+    ],
+    [
+      0.13,
+      KP(78, -214, [-24, -26], [40, -26], {
+        dir: -1,
+        lean: 1.12,
+        yaw: 1.1,
+        hyaw: 1.1,
+        nhx: 70,
+        nhy: 84,
+        fhx: 92,
+        fhy: 78,
+        lk: 1,
+      }),
+      (t) => t,
+    ],
+    [
+      0.12,
+      KP(96, -204, [-26, -26], [42, -26], {
+        dir: -1,
+        lean: 1.08,
+        yaw: 1.1,
+        hyaw: 1.1,
+        nhx: 44,
+        nhy: 112,
+        fhx: 62,
+        fhy: 112,
+        lk: 1,
+      }),
+      (t) => t,
+    ],
+    [
+      0.1,
+      KP(112, -190, [-28, -26], [44, -26], {
+        dir: -1,
+        lean: 0.6,
+        yaw: 1.1,
+        hyaw: 1.1,
+        nhx: 66,
+        nhy: 70,
+        fhx: 84,
+        fhy: 74,
+        lk: 1,
+      }),
+      inn,
+    ],
+  ];
+};
+export const shoulderThrow = (stance: Pose): Keyframe[] => {
+  const KP = from(stance);
+  return [
+    ...shoulder(stance),
+    [
+      0.16,
+      KP(118, -204, [-32, -26], [46, -26], {
+        dir: -1,
+        lean: 0.4,
+        yaw: 1.1,
+        hyaw: 1.1,
+        nhx: 66,
+        nhy: 62,
+        fhx: 84,
+        fhy: 66,
+        lk: 1,
+      }),
+      out,
+    ],
+    [
+      0.6,
+      KP(118, -206, [-32, -26], [46, -26], {
+        dir: -1,
+        lean: 0.38,
+        yaw: 1.1,
+        hyaw: 1.1,
+        nhx: 66,
+        nhy: 60,
+        fhx: 84,
+        fhy: 64,
+        lk: 1,
+      }),
+      both,
+    ],
+  ];
+};
 const THROWN: Keyframe[] = [
   [0.17, STAND(200, { lean: 0.06 }), both],
   [
@@ -305,42 +347,10 @@ export const AOI_HOLDS: Record<AoiGrip, Keyframe[]> = {
     [0.55, PIN(), both],
   ],
   /* shoulder throw: grips, turns in with bent knees, lifts and throws forward */
-  shoulderThrow: [
-    ...SHOULDER,
-    [
-      0.16,
-      KP(118, -204, [-32, -26], [46, -26], {
-        dir: -1,
-        lean: 0.4,
-        yaw: 1.1,
-        hyaw: 1.1,
-        nhx: 66,
-        nhy: 62,
-        fhx: 84,
-        fhy: 66,
-        lk: 1,
-      }),
-      out,
-    ],
-    [
-      0.6,
-      KP(118, -206, [-32, -26], [46, -26], {
-        dir: -1,
-        lean: 0.38,
-        yaw: 1.1,
-        hyaw: 1.1,
-        nhx: 66,
-        nhy: 60,
-        fhx: 84,
-        fhy: 64,
-        lk: 1,
-      }),
-      both,
-    ],
-  ],
+  shoulderThrow: shoulderThrow(STANCE),
   /* shoulder throw and straight on to an arm lock. From ARMLOCK_FRONT onwards Aoi is drawn from the front. */
   armlock: [
-    ...SHOULDER,
+    ...shoulder(STANCE),
     [
       0.1,
       KP(108, -196, [-30, -26], [46, -26], {

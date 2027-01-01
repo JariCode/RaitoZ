@@ -119,6 +119,7 @@ export class Raito extends Fighter<RaitoMove> {
 
   /* Head and body of the opponent, measured from RaitoZ's place. Strikes are aimed at them. */
   target: Record<Zone, Pt> | null = null;
+  tracking = false; // an exposed opponent is still moving back from his own strike: the aim follows him
   private aim = pt(0, 0); // how much the current strike differs from its drawn pose
   private facing = 1;
   private way: 1 | -1 = 1; // -1 = the player has turned him around
@@ -246,8 +247,12 @@ export class Raito extends Fighter<RaitoMove> {
 
   /* Aims a strike when it starts. An opponent out of reach is not followed: the strike misses. */
   protected begin() {
-    const h = this.move ? HITS[this.move] : null;
     this.aim = pt(0, 0);
+    this.takeAim();
+  }
+
+  private takeAim() {
+    const h = this.move ? HITS[this.move] : null;
     if (!h?.to || !this.target) return;
     const q = this.target[h.to];
     const [x, y] = AIMED[h.to];
@@ -256,6 +261,7 @@ export class Raito extends Fighter<RaitoMove> {
 
   private aimed(p: Pose): Pose {
     const h = this.move ? HITS[this.move] : null;
+    if (h && this.tracking && this.mt < h.at) this.takeAim();
     const k = h ? seg(this.mt, 0, h.at) * (1 - seg(this.mt, h.at + 0.14, this.length(this.move!) - 0.1)) : 0;
     if (!h || !k) return p;
     let x = this.aim.x * k;

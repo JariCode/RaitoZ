@@ -317,6 +317,7 @@ export class FightScene extends Scene {
     if (!rival) return;
     const x = (this.rivalAt.x - raito.x) * raito.side;
     const { head, body, leg } = rival.marks;
+    raito.tracking = rival.exposed;
     raito.target =
       x < 0 || rival.hidden
         ? null
@@ -467,6 +468,7 @@ export class FightScene extends Scene {
     }
     if (a.t < s.at) return;
     if (a.t > (s.until ?? s.at + 0.07)) {
+      rival.whiffed();
       a.next++;
       return;
     }

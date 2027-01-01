@@ -6,7 +6,20 @@ import { ALL_PARTS, B } from '../Raito';
 import { gait } from '../raitoBack';
 import { Rival } from '../Rival';
 import type { Exchange, HoldLayer, RivalParts } from '../Rival';
-import { ACROSS, COBRA_HOLDS, GAP, STANCE, STEPS_BEHIND, pose } from './cobraHolds';
+import {
+  ACROSS,
+  COBRA_HOLDS,
+  GAP,
+  STANCE,
+  STEPS_BEHIND,
+  armBarAt,
+  bentArm,
+  figureFour,
+  keyLockAt,
+  pose,
+  wristAt,
+} from './cobraHolds';
+import type { ArmBar, KeyLock } from './cobraHolds';
 
 const sin = Math.sin;
 const cos = Math.cos;
@@ -308,38 +321,6 @@ const LOCKS = [
   [-20, -54],
 ];
 
-/* ---------- Holds seen from the front. x = along RaitoZ's body on the stage, up = away from the viewer. ---------- */
-const LYING_AT = -224; // RaitoZ's pelvis while he lies on his back
-/* Arm bar. f: 0 = sits up, 1 = leans back. e: the hips lift and the arm is stretched. */
-interface ArmBar {
-  x: number;
-  f: number;
-  e: number;
-}
-
-const armBarAt = (t: number): ArmBar => {
-  const u = Math.max(0, t - ACROSS);
-  return {
-    x: LYING_AT + lerp(-130, -92, both(clamp(u / 0.2))),
-    f: both(clamp(u / 0.34)),
-    e: both(clamp((u - 0.4) / 0.22)),
-  };
-};
-
-/* RaitoZ's wrist between Cobra's legs, against the chest */
-const wristAt = (k: ArmBar) => pt(k.x + 2, lerp(-204, -168, k.f) + k.e * 9);
-/* Key lock. d: 0 = kneels, 1 = chest down on RaitoZ. e: the elbow is lifted. */
-interface KeyLock {
-  x: number;
-  d: number;
-  e: number;
-}
-
-const keyLockAt = (t: number): KeyLock => {
-  const u = Math.max(0, t - ACROSS);
-  return { x: LYING_AT - 44, d: both(clamp(u / 0.34)), e: both(clamp((u - 0.44) / 0.26)) };
-};
-
 export class Cobra extends Rival {
   readonly exchanges = EXCHANGES;
   readonly versusPose = VSP;
@@ -381,9 +362,7 @@ export class Cobra extends Rival {
   /* Key lock: the elbow is bent square, the back of the hand on the mat beside the head */
   pinArm(shoulder: Pt) {
     if (this.move !== 'keyLock' || this.mt < ACROSS) return null;
-    const { e } = keyLockAt(this.mt);
-    const elbow = pt(shoulder.x + lerp(6, 34, e), shoulder.y + lerp(26, 8, e));
-    this.pinned = { elbow, wrist: pt(elbow.x - lerp(78, 82, e), elbow.y + lerp(-2, 16, e)) };
+    this.pinned = bentArm(keyLockAt(this.mt), shoulder);
     return this.pinned;
   }
 
@@ -1299,23 +1278,9 @@ export class Cobra extends Rival {
     );
   }
 
-  /* Joints of the figure-four grip: one hand on RaitoZ's wrist, the other one on Cobra's own wrist */
-  private figureFour(k: KeyLock) {
-    const y = lerp(-160, -124, k.d);
-    const W = this.pinned.wrist;
-    const E = this.pinned.elbow;
-    const U1 = mix(W, E, 0.16);
-    const sl = pt(k.x - 66, y + 6);
-    const sr = pt(k.x + 66, y + 6);
-    const el = pt(lerp(sl.x - 34, W.x + 40, 0.5), lerp(y + 66, -62, k.d));
-    const h2 = mix(U1, el, 0.3);
-    const er = pt(k.x + 50, lerp(y + 80, -14, k.d));
-    return { sl, sr, el, er, h2, U1 };
-  }
-
   /* The arm that goes under RaitoZ's bent arm. Its hand is drawn later, on top of his own wrist. */
   private lyingFarArm(k: KeyLock) {
-    const { sr, er, h2 } = this.figureFour(k);
+    const { sr, er, h2 } = figureFour(k, this.pinned);
     this.arm(sr, er, h2, KGI, KSK, false, null);
   }
 
@@ -1323,7 +1288,7 @@ export class Cobra extends Rival {
   private lyingTop(k: KeyLock) {
     const g = this.g;
     const y = lerp(-160, -124, k.d);
-    const { sl, el, er, h2, U1 } = this.figureFour(k);
+    const { sl, el, er, h2, U1 } = figureFour(k, this.pinned);
     this.arm(sl, el, U1, KGI, KSK, false, false);
     // the hand that came under RaitoZ's arm closes on his own wrist
     this.at(h2, Math.atan2(h2.y - er.y, h2.x - er.x), () => this.fist(pt(-16, 0), 0, KSK, false));

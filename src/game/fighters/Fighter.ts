@@ -84,7 +84,7 @@ export interface Pose {
   roar: number;
   /* Aoi's grip on the collar and the sleeve */
   gj: number;
-  /* Singha: hands behind RaitoZ's neck, ceremonial headband and open hands */
+  /* Singha: hands behind RaitoZ's neck, ceremonial headband (Varjo: championship belt) and open hands */
   gn: number;
   mk: number;
   op: number;
