@@ -26,7 +26,7 @@ export function FighterCards({ beaten }: { beaten: number }) {
   return (
     <section className="band" id="foes">
       <div className="in">
-        <h2>Kahdeksan mestaria odottaa</h2>
+        <h2>Kaksitoista mestaria odottaa</h2>
         <p>RaitoZ kohtaa heidät yksi kerrallaan. Hahmo paljastuu, kun olet voittanut sen.</p>
         <ol className="cards">
           {OPPONENTS.map((o, i) => (

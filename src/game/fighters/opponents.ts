@@ -30,6 +30,11 @@ export interface Opponent {
   shorts?: 1;
   singlet?: 1;
   band?: 1;
+  braid?: 1;
+  topknot?: 1;
+  belt?: 1; // sumo belt
+  hood?: 1;
+  sword?: 1; // on the back
   boss?: 1;
 }
 
@@ -87,6 +92,26 @@ export const OPPONENTS: Opponent[] = [
     x: 20,
   },
   {
+    name: 'Kung fu',
+    gi: 1,
+    open: 1,
+    braid: 1,
+    p: {
+      px: 14,
+      py: -272,
+      lean: -0.06,
+      head: 0.06,
+      nhx: 132,
+      nhy: -70,
+      fhx: -128,
+      fhy: 34,
+      nax: 78,
+      nay: -196,
+      na: 1.1,
+      fax: 14,
+    },
+  },
+  {
     name: 'Karhu',
     style: 'Paini',
     create: () => new Karhu(),
@@ -107,6 +132,25 @@ export const OPPONENTS: Opponent[] = [
     },
   },
   {
+    name: 'Capoeira',
+    x: 10,
+    p: {
+      px: 20,
+      py: -300,
+      lean: 2.8,
+      head: -0.6,
+      nhx: -66,
+      nhy: 124,
+      fhx: 84,
+      fhy: 124,
+      nax: 205,
+      nay: -430,
+      na: -0.9,
+      fax: -130,
+      fay: -440,
+    },
+  },
+  {
     name: 'Aoi',
     style: 'Judo',
     create: () => new Aoi(),
@@ -114,6 +158,27 @@ export const OPPONENTS: Opponent[] = [
     open: 1,
     bulk: 1.1,
     p: { py: -234, lean: 0.06, nhx: 92, nhy: 34, fhx: 136, fhy: -42, nay: -25, na: 0, nax: -96 },
+  },
+  {
+    name: 'Sumo',
+    open: 1,
+    bulk: 1.62,
+    topknot: 1,
+    belt: 1,
+    p: {
+      px: -6,
+      py: -204,
+      lean: 0.34,
+      head: -0.3,
+      nhx: 108,
+      nhy: 84,
+      fhx: 150,
+      fhy: 30,
+      nax: -128,
+      nay: -25,
+      na: 0,
+      fax: 138,
+    },
   },
   {
     name: 'Singha',
@@ -156,6 +221,27 @@ export const OPPONENTS: Opponent[] = [
       nay: -30,
       na: 0.8,
       fax: 104,
+    },
+  },
+  {
+    name: 'Ninja',
+    gi: 1,
+    open: 1,
+    hood: 1,
+    sword: 1,
+    p: {
+      px: -10,
+      py: -206,
+      lean: 0.28,
+      head: -0.12,
+      nhx: 98,
+      nhy: 10,
+      fhx: 120,
+      fhy: -50,
+      nax: -150,
+      nay: -30,
+      na: 0.5,
+      fax: 112,
     },
   },
   {
@@ -239,6 +325,29 @@ function figure(k: Ctx, f: Opponent) {
     ),
     m,
   );
+  const face = (x: number, y: number) => {
+    const z = m.transformPoint(new DOMPoint(x, y));
+    return pt(z.x, z.y);
+  };
+  if (f.braid) {
+    const tail = [face(-30, -62), face(-62, -34), face(-74, 14), face(-66, 62), face(-78, 104)];
+    for (let i = 1; i < tail.length; i++) c(tail[i - 1], 13 - i * 1.5, tail[i], 12 - i * 1.5);
+  }
+  if (f.topknot) {
+    c(face(-14, -98), 13, face(-24, -112), 11);
+    c(face(-24, -113), 10, face(4, -108), 9);
+  }
+  if (f.belt) c(up(34, 22), 62, up(74, 14), 66); // belly
+  if (f.hood) {
+    c(face(-4, -58), 44, face(-2, -44), 42);
+    c(face(-20, -20), 30, up(160, -4), 34);
+    c(face(-40, -46), 8, face(-76, -30), 5); // knot of the mask
+  }
+  if (f.sword) {
+    c(up(28, 50), 7, up(196, -52), 8);
+    c(up(204, -57), 7, up(262, -92), 8);
+    c(up(192, -66), 5, up(206, -42), 5); // guard
+  }
   // rim light and black figure
   k.lineJoin = 'round';
   k.fillStyle = f.boss ? '#ffcf8a' : '#ffb47c';
@@ -288,6 +397,16 @@ function figure(k: Ctx, f: Opponent) {
     k.stroke();
     k.restore();
   }
+  if (f.belt) {
+    ln(16, up(8, -36 * b), up(-8, 34 * b));
+    ln(13, up(-4, 24), up(-44, 30));
+  }
+  if (f.braid) ln(6, face(-32, -60), face(-46, -48));
+  if (f.hood) {
+    ln(5, face(4, -66), face(40, -68));
+    ln(5, face(4, -48), face(38, -48));
+  }
+  if (f.sword) ln(5, up(150, -24), up(60, 30));
   if (f.boss) {
     ln(24, up(24, -44), up(24, 44));
     k.fillStyle = '#d9963f';
