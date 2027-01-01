@@ -1,5 +1,20 @@
 /* Raito: appearance and how he moves. Measurements, poses and moves are in raitoMoves.ts. */
-import { Fighter, INK, TAU, blend, both, chain, clamp, lerp, mix, near, pt, seg, simulate } from './Fighter';
+import {
+  Fighter,
+  INK,
+  TAU,
+  blend,
+  both,
+  chain,
+  clamp,
+  lerp,
+  mix,
+  near,
+  pt,
+  seg,
+  simulate,
+  stepping,
+} from './Fighter';
 import type { Ctx, Pose, Pt, Solved, Tones } from './Fighter';
 import {
   AIMED,
@@ -18,7 +33,8 @@ import {
   TAKE_OFF,
   isGrip,
 } from './raitoMoves';
-import type { RaitoMove, Threat, Zone } from './raitoMoves';
+import type { RaitoMove, RivalGrip, Threat, Zone } from './raitoMoves';
+import { RAITO_HELD } from './opponents/karhuHolds';
 export { B, P, STANCE } from './raitoMoves';
 export type { RaitoMove } from './raitoMoves';
 
@@ -55,7 +71,7 @@ export class Raito extends Fighter<RaitoMove> {
   band = [chain(9, 12, -1), chain(8, 11, -1)];
 
   constructor() {
-    super(B, STANCE, MOVES);
+    super(B, STANCE, { ...MOVES, ...RAITO_HELD });
   }
 
   /* What the player asks for: direction -1, 0 or 1, crouching and blocking */
@@ -79,8 +95,29 @@ export class Raito extends Fighter<RaitoMove> {
   private facing = 1;
   private trail: { x: number; y: number; t: number }[] = []; // path of the foot in a round kick
 
+  /* In a hold, his own or the opponent's */
   get holding() {
-    return isGrip(this.move);
+    return isGrip(this.move) || this.held;
+  }
+
+  private get held() {
+    return !!this.move && this.move in RAITO_HELD;
+  }
+
+  get airborne() {
+    return this.move === 'leap' && this.mt > TAKE_OFF && this.mt < LANDING;
+  }
+
+  private caught: Pose = STANCE; // pose where the opponent caught him, and the time of the hold then
+  private caughtAt = 0;
+
+  /* The opponent gets a hold that has already lasted t seconds. It interrupts everything. */
+  seize(m: RivalGrip, t: number) {
+    this.caught = this.posed;
+    this.caughtAt = t;
+    this.low = this.shield = this.jolt = this.step = this.stride = 0;
+    this.react(`held-${m}`);
+    this.mt = t;
   }
 
   get crouching() {
@@ -97,6 +134,7 @@ export class Raito extends Fighter<RaitoMove> {
       this.move === 'hurtBody' ||
       this.move === 'gut' ||
       this.move === 'gutFar' ||
+      this.move === 'pushed' ||
       this.move === 'fall'
     );
   }
@@ -116,7 +154,7 @@ export class Raito extends Fighter<RaitoMove> {
   /* Takes a blow at q: the arms stop it when blocking, otherwise the reaction depends on where it lands. does = special reaction to a body or leg hit. */
   takeHit(q: Pt, light = false, does: RaitoMove = 'hurtBody') {
     if (this.blocking) this.jolt = light ? 0.4 : 1;
-    else if (this.move === 'leap' && this.mt > TAKE_OFF && this.mt < LANDING) this.react('fall');
+    else if (this.airborne) this.react('fall');
     else if (!light) this.react(q.y < this.pose.neck.y + 24 ? 'hurtHead' : does);
     else if (!this.move) this.react('tough');
   }
@@ -173,6 +211,7 @@ export class Raito extends Fighter<RaitoMove> {
           q.ox = -q.ox;
         }
     }
+    if (this.held) return blend(this.caught, p, both(clamp((this.mt - this.caughtAt) / 0.14)));
     const { go } = this,
       air = this.move === 'leap' && this.mt > TAKE_OFF && this.mt < LANDING,
       walking = !this.move && !go.down && !go.guard && this.low < 0.3;
@@ -196,7 +235,10 @@ export class Raito extends Fighter<RaitoMove> {
       this.stride = Math.max(0, this.stride - dt * 10);
       if (!this.stride) this.step = 0;
     }
-    if (this.hurt && this.mt < 0.25) this.x = clamp(this.x - dt * 300 * (1 - this.mt / 0.25), ...this.room); // the hit pushes back
+    if (this.hurt && this.mt < 0.25) {
+      const speed = this.move === 'pushed' ? 1100 : 300; // the hit pushes back, a tackle far
+      this.x = clamp(this.x - dt * speed * (1 - this.mt / 0.25), ...this.room);
+    }
     if (this.shield) p = blend(p, this.cover, both(this.shield));
     if (this.low) p = blend(p, CROUCH, both(this.low));
     if (this.jolt) {
@@ -204,24 +246,7 @@ export class Raito extends Fighter<RaitoMove> {
       p = { ...p, px: p.px - 26 * this.jolt, lean: p.lean - 0.12 * this.jolt };
       this.jolt = Math.max(0, this.jolt - dt / 0.3);
     }
-    return this.step ? this.stepPose(p) : p;
-  }
-
-  /* The front foot moves during the first half of a step and the rear foot during the second. The other one stays in place on the floor. */
-  private stepPose(p: Pose): Pose {
-    const u = this.step / STEP,
-      k = this.stride,
-      front = clamp(u * 2),
-      rear = clamp(u * 2 - 1),
-      lift = (v: number) => 16 * k * sin(Math.PI * v);
-    return {
-      ...p,
-      py: p.py - (lift(front) + lift(rear)) * 0.25,
-      fax: p.fax + (both(front) - u) * STEP * k,
-      fay: p.fay - lift(front),
-      nax: p.nax + (both(rear) - u) * STEP * k,
-      nay: p.nay - lift(rear),
-    };
+    return this.step ? stepping(p, this.step / STEP, this.stride, STEP) : p;
   }
 
   /* Point where the current attack hits */

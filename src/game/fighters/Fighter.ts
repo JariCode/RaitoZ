@@ -78,6 +78,10 @@ export interface Pose {
   hn: number;
   hf: number;
   tp: number;
+  /* Karhu's holds: hands around RaitoZ's waist and pressing his shoulders down. roar = mouth wide open. */
+  gw: number;
+  gc: number;
+  roar: number;
 }
 
 /* Values of the special fields when nothing special happens */
@@ -107,6 +111,9 @@ export const PLAIN = {
   hn: 0,
   hf: 0,
   tp: 0,
+  gw: 0,
+  gc: 0,
+  roar: 0,
 };
 
 /* [duration in seconds, pose, easing] */
@@ -229,6 +236,22 @@ export function curve(a: Pt, b: Pt, c: Pt, d: Pt, n: number) {
     );
   }
   return o;
+}
+
+/* Pose in the middle of a step. u = part of the step walked, stride = how much of it shows, length = length of a step.
+   The front foot moves during the first half and the rear foot during the second. The other one stays in place on the floor. */
+export function stepping(p: Pose, u: number, stride: number, length: number): Pose {
+  const front = clamp(u * 2);
+  const rear = clamp(u * 2 - 1);
+  const lift = (v: number) => 16 * stride * sin(Math.PI * v);
+  return {
+    ...p,
+    py: p.py - (lift(front) + lift(rear)) * 0.25,
+    fax: p.fax + (both(front) - u) * length * stride,
+    fay: p.fay - lift(front),
+    nax: p.nax + (both(rear) - u) * length * stride,
+    nay: p.nay - lift(rear),
+  };
 }
 
 /* ---------- Cloth ribbons (belt ends, headband) ---------- */

@@ -8,7 +8,7 @@ import { OPPONENTS } from '../fighters/opponents';
 import { Raito } from '../fighters/Raito';
 import type { RaitoMove } from '../fighters/Raito';
 import { GRIP_X, HITS, isGrip } from '../fighters/raitoMoves';
-import type { Grip } from '../fighters/raitoMoves';
+import type { Grip, RivalGrip } from '../fighters/raitoMoves';
 import { BLOWS, LANDS, connect, drawHold, dust } from '../grips';
 import { star } from '../star';
 import {
@@ -45,6 +45,10 @@ const EDGE = 180; // room for the fighter at the edge of the screen
 const FX = -50; // Raito's position without an opponent: room for the punch and kick on the right
 
 const GRAB = 30; // a hold starts from the starting distance or at most this much further
+const CATCH = 0.16; // the opponent's hands reach RaitoZ this long after the start of a hold, seconds
+const APPROACH = 620; // speed of the steps before a hold, units per second
+const PATIENCE = 2.5; // gives up if RaitoZ is still too far after this time, seconds
+const SPACE = { left: 530, right: 650 }; // room a thrown RaitoZ needs on both sides of the centre
 const CUT = 0.2; // the picture brightens in this time after a hold, seconds
 
 interface Lamp {
@@ -58,8 +62,15 @@ export class FightScene extends Scene {
   private rival: Rival | null = null;
   /* Attack going on: time since it started, the next strike and how far the opponent hops to reach */
   private attack: { e: Exchange; t: number; next: number; hop: number; stop: number } | null = null;
-  /* Hold going on: RaitoZ's place when it started and the next punch from the top */
-  private hold: { m: Grip; from: number; blow: number } | null = null;
+  /* Hold going on. by = who holds, from = RaitoZ's place when it started, or how far the opponent still is from his own.
+     side = how far from the centre RaitoZ was caught, blow = next punch from the top. */
+  private hold:
+    | { by: 'raito'; m: Grip; from: number; blow: number }
+    | { by: 'rival'; m: RivalGrip; from: number; side: number }
+    | null = null;
+  /* The opponent steps close for a hold: distance walked and time. back = returns to the starting place. */
+  private approach: { m: RivalGrip; x: number; t: number; back: boolean } | null = null;
+  private shift = 0; // the pair is drawn this far from the centre during the opponent's hold from: number; blow: number } | null = null;
   private landed = false; // RaitoZ's current strike has already hit
   private slip = pt(0, 0); // an opponent hit in the middle of a hop slides back to the starting place
   private dark = 0; // time left of the cut after a hold
@@ -137,6 +148,7 @@ export class FightScene extends Scene {
     this.fx.t += dt;
     this.strike(dt);
     this.hit();
+    this.stepIn(dt);
     this.grip(dt);
     this.moveArena(this.time0);
     this.drawFighters();
@@ -155,18 +167,22 @@ export class FightScene extends Scene {
       raito.act(m);
       return;
     }
-    if (!rival || raito.busy || rival.busy || this.attack || rival.gap / 2 - raito.x > rival.gap + GRAB)
-      return;
+    const far = rival && rival.gap / 2 - raito.x > rival.gap + GRAB;
+    if (!rival || raito.busy || rival.busy || this.attack || this.approach || far) return;
     raito.act(m);
     rival.act(`held-${m}`);
-    this.hold = { m, from: raito.x, blow: 0 };
+    this.hold = { by: 'raito', m, from: raito.x, blow: 0 };
   }
 
   /* An attack of the opponent */
   private exchange(move: string) {
     const { rival, raito } = this,
       e = rival?.exchanges[move];
-    if (!rival || !e || rival.busy) return;
+    if (!rival || !e || rival.busy || this.approach) return;
+    if (e.hold) {
+      this.approach = { m: move as RivalGrip, x: 0, t: 0, back: false };
+      return;
+    }
     if (e.raito) {
       // RaitoZ attacks, the opponent blocks or takes the hit
       if (raito.busy) return;
@@ -184,11 +200,57 @@ export class FightScene extends Scene {
     };
   }
 
+  /* The opponent's hold: steps close, grabs and misses if RaitoZ is in the air or has moved away */
+  private stepIn(dt: number) {
+    const { approach: a, rival, raito } = this;
+    if (!a || !rival) return;
+    a.t += dt;
+    const extra = rival.gap / 2 - a.x - raito.x - rival.gap; // how much too far RaitoZ still is
+    let walking = false;
+    if (rival.doing === a.m) {
+      if (rival.elapsed < CATCH) return;
+      if (extra <= GRAB && !raito.airborne && !raito.holding) {
+        this.seize(a.m, extra);
+        return;
+      }
+      rival.miss();
+      a.back = true;
+    } else if (rival.busy)
+      a.back = true; // hit on the way
+    else if (a.back) {
+      walking = a.x > 0;
+      a.x = Math.max(0, a.x - APPROACH * dt);
+      if (!walking) this.approach = null;
+    } else if (extra <= 1) rival.act(a.m);
+    else if (a.t > PATIENCE) a.back = true;
+    else {
+      walking = true;
+      a.x += Math.min(APPROACH * dt, extra);
+    }
+    rival.walked = a.x;
+    rival.stride = clamp(rival.stride + (walking ? dt : -dt) * 10);
+  }
+
+  /* RaitoZ is caught: from now on both follow the same hold */
+  private seize(m: RivalGrip, from: number) {
+    const { rival, raito } = this;
+    if (!rival) return;
+    const side = raito.x + GRIP_X;
+    raito.seize(m, rival.elapsed);
+    raito.x = -GRIP_X;
+    raito.update(0, this.time0);
+    rival.stride = 0;
+    this.shift = side;
+    this.approach = null;
+    this.slip = pt(0, 0);
+    this.hold = { by: 'rival', m, from, side };
+  }
+
   /* The opponent's place: hops to the right distance before the blow and back after it */
   private get rivalAt() {
     const a = this.attack,
       x = (this.rival?.gap ?? 0) / 2;
-    if (!a) return pt(x - this.slip.x, this.slip.y);
+    if (!a) return pt(x - this.slip.x - (this.approach?.x ?? 0), this.slip.y);
     const { strikes } = a.e,
       go = seg(a.t, 0, strikes[0].at),
       back = seg(a.t, strikes[strikes.length - 1].at + 0.24, strikes[strikes.length - 1].at + 0.5);
@@ -230,7 +292,7 @@ export class FightScene extends Scene {
           this.fx = { t: 0, size: 30, x: at.x - q.x, y: at.y + q.y };
           return;
         } // the arm guides it aside
-        this.slip = pt(rival.gap / 2 - at.x, at.y);
+        if (!this.approach) this.slip = pt(rival.gap / 2 - at.x, at.y); // otherwise he walks back
         this.attack = null;
         rival.takeHit(h.does);
         this.fx = { t: 0, size: h.size, x: x - back, y: p.y };
@@ -248,31 +310,49 @@ export class FightScene extends Scene {
     this.dark = Math.max(0, this.dark - dt);
     let dark = this.dark / CUT;
     if (h && rival) {
-      const t = raito.elapsed;
-      if (raito.doing !== h.m) {
-        rival.stop();
-        rival.update(0, this.time0);
-        raito.x = this.home;
-        this.hold = null;
-        this.dark = CUT;
+      const holder = h.by === 'raito' ? raito : rival;
+      const t = holder.elapsed;
+      if (holder.doing !== h.m) {
+        this.release();
         dark = 1;
       } else {
-        raito.x = lerp(h.from, -GRIP_X, seg(t, 0, 0.17));
+        if (h.by === 'raito') raito.x = lerp(h.from, -GRIP_X, seg(t, 0, 0.17));
+        else this.shift = lerp(h.side, this.inView(h.side), seg(t, 0.2, 0.9));
         connect(raito, rival, this.time0);
-        const b = h.m === 'wrestle' ? BLOWS[h.blow] : null,
+        const b = h.by === 'raito' && h.m === 'wrestle' ? BLOWS[h.blow] : null,
           land = t - (LANDS[h.m] ?? Infinity);
-        if (b && t > b.at) {
+        if (b && h.by === 'raito' && t > b.at) {
           const q = raito.pose[b.part];
           h.blow++;
           this.fx = { t: 0, size: 50, x: raito.x + q.x + 22, y: q.y + 18 };
         }
-        const s =
-          land > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.exp(-land * 11) * 7 : 0;
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const s = land > 0 && !still ? Math.exp(-land * 11) * 7 : 0;
         if (s > 0.1) this.shake = pt(s * Math.sin(land * 80), s * Math.cos(land * 70));
-        dark = Math.max(dark, 1 - (raito.length(h.m) - t) / 0.16);
+        const left = h.by === 'raito' ? raito.length(h.m) - t : rival.length(h.m) - t;
+        dark = Math.max(dark, 1 - left / 0.16);
       }
     }
     this.fade.setAlpha(clamp(dark));
+  }
+
+  /* The hold is over: both return to the start behind a short cut */
+  private release() {
+    const { raito, rival } = this;
+    raito.stop();
+    rival?.stop();
+    raito.x = this.home;
+    raito.update(0, this.time0);
+    rival?.update(0, this.time0);
+    this.hold = null;
+    this.shift = 0;
+    this.dark = CUT;
+  }
+
+  /* Nearest place to x where a thrown RaitoZ stays on the screen */
+  private inView(x: number) {
+    const half = this.V.r / this.F;
+    return Math.max(SPACE.left - half, Math.min(half - SPACE.right, x));
   }
 
   /* Checks whether the blow lands. RaitoZ is only hit if it really touches him. */
@@ -343,7 +423,7 @@ export class FightScene extends Scene {
       0,
       0,
       q,
-      this.D * this.GX + (fx + this.shake.x) * q,
+      this.D * this.GX + (fx + this.shift + this.shake.x) * q,
       this.D * this.GY + (fy + this.shake.y) * q,
     );
   }
@@ -451,21 +531,23 @@ export class FightScene extends Scene {
       return;
     }
     if (this.hold) {
+      const { by, m } = this.hold;
+      // an opponent who grabbed from a wrong distance slides to his place
+      const late =
+        this.hold.by === 'rival' ? this.hold.from * (1 - seg(rival.elapsed, CATCH, CATCH + 0.17)) : 0;
       drawHold(
         k,
         raito,
         rival,
         () => this.place(k, raito.x, raito.pose.p.dir),
-        () => this.place(k, rival.gap / 2, -1),
+        () => this.place(k, rival.gap / 2 + late, -1),
       );
-      const land = LANDS[this.hold.m];
+      const land = LANDS[m];
       this.place(k);
-      if (land)
-        dust(
-          k,
-          rival.gap / 2 - rival.pose.pel.x + (this.hold.m === 'wrestle' ? 70 : 60),
-          raito.elapsed - land,
-        );
+      if (land && by === 'raito')
+        dust(k, rival.gap / 2 - rival.pose.pel.x + (m === 'wrestle' ? 70 : 60), raito.elapsed - land);
+      if (land && by === 'rival')
+        dust(k, raito.x + raito.pose.pel.x + (m === 'suplex' ? 60 : -60), rival.elapsed - land);
       star(k, fx.x, fx.y, fx.size, fx.t);
       t.refresh();
       return;

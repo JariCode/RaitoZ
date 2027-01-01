@@ -3,6 +3,7 @@ import { TAU, cap, mix, pt, solve } from './Fighter';
 import type { Ctx, Pose, Pt } from './Fighter';
 import { B, P } from './Raito';
 import { Haneul } from './opponents/haneul';
+import { Karhu } from './opponents/karhu';
 import { Kuroda } from './opponents/kuroda';
 import { RautaRane } from './opponents/rautaRane';
 import type { Rival } from './Rival';
@@ -82,7 +83,9 @@ export const OPPONENTS: Opponent[] = [
     x: 20,
   },
   {
-    name: 'Painija',
+    name: 'Karhu',
+    style: 'Paini',
+    create: () => new Karhu(),
     bulk: 1.2,
     open: 1,
     singlet: 1,

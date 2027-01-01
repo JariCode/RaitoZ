@@ -44,6 +44,15 @@ const MOVES: Record<string, [move: string, label: string][]> = {
     ['uke', 'RaitoZ lyö'],
     ['hit', 'RaitoZ potkaisee'],
   ],
+  Karhu: [
+    ['reverseLift', 'Nosto matosta ja heitto'],
+    ['slam', 'Nosto ja paiskaus'],
+    ['suplex', 'Karhunhalaus ja heitto'],
+    ['pin', 'Kaato ja selätys'],
+    ['tackle', 'Olkapäätaklaus'],
+    ['swing', 'Lyönti (heikko)'],
+    ['hit', 'RaitoZ potkaisee'],
+  ],
 };
 
 interface Props {

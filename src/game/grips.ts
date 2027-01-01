@@ -3,11 +3,19 @@ import { TAU, clamp, lerp, mix, out, pt, seg, turn } from './fighters/Fighter';
 import type { Ctx, Fighter, Pose, Pt } from './fighters/Fighter';
 import { B } from './fighters/Raito';
 import type { Parts, Raito } from './fighters/Raito';
-import type { Rival } from './fighters/Rival';
-import type { Grip, RaitoMove } from './fighters/raitoMoves';
+import type { Rival, RivalParts } from './fighters/Rival';
+import type { Grip, RaitoMove, RivalGrip } from './fighters/raitoMoves';
 
-/* When the opponent hits the floor, in seconds */
-export const LANDS: Partial<Record<Grip, number>> = { throw: 0.94, lock: 0.94, wrestle: 0.67 };
+/* When the thrown fighter hits the floor, in seconds */
+export const LANDS: Partial<Record<Grip | RivalGrip, number>> = {
+  throw: 0.94,
+  lock: 0.94,
+  wrestle: 0.67,
+  reverseLift: 1.44,
+  slam: 1.2,
+  suplex: 1.37,
+  pin: 0.67,
+};
 const LIFTED = 0.69; // the thrown opponent is upside down from this moment on
 /* Punches from the top: time and the fist that hits */
 export const BLOWS: readonly { at: number; part: 'nw' | 'fw' }[] = [
@@ -27,8 +35,12 @@ function reach(who: Fighter<RaitoMove> | Rival, p: Pose, hand: 'n' | 'f', q: Pt,
     : { ...p, fhx: lerp(p.fhx, x, k), fhy: lerp(p.fhy, y, k) };
 }
 
-/* Ties the hands together after both fighters have been updated. The weights come from RaitoZ's pose. */
+/* Ties the hands together after both fighters have been updated. The weights come from the pose of the one who holds. */
 export function connect(raito: Raito, rival: Rival, time: number) {
+  if (rival.grabbing) {
+    follow(raito, rival, time);
+    return;
+  }
   let p = raito.posed;
   const d = p.dir,
     t = raito.elapsed,
@@ -95,6 +107,28 @@ export function connect(raito: Raito, rival: Rival, time: number) {
   }
 }
 
+/* The opponent holds: the hands follow RaitoZ's thighs, waist or shoulders */
+function follow(raito: Raito, rival: Rival, time: number) {
+  const r = raito.pose;
+  const toRival = (q: Pt) => pt(rival.gap / 2 - raito.x - q.x, q.y);
+  // point beside the line from a to b: k = how far along it, d = how far beside it
+  const beside = (a: Pt, b: Pt, k: number, d: number) => {
+    const m = mix(a, b, k);
+    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return pt(m.x - ((b.y - a.y) / l) * d, m.y + ((b.x - a.x) / l) * d);
+  };
+  let p = rival.posed;
+  const hold = (near: Pt, far: Pt, k: number) => {
+    if (!k) return;
+    p = reach(rival, p, 'n', toRival(near), k);
+    p = reach(rival, p, 'f', toRival(far), k);
+  };
+  hold(beside(r.nh, r.nk, 0.62, 26), beside(r.fh, r.fk, 0.5, 30), p.gk);
+  hold(beside(r.chest, r.pel, 0.72, 40), beside(r.chest, r.pel, 0.55, 44), p.gw);
+  hold(mix(r.ns, r.neck, 0.25), mix(r.fs, r.fe, 0.25), p.gc);
+  rival.repose(p, time);
+}
+
 /* Draws both fighters. asRaito and asRival set the coordinates of each one. */
 export function drawHold(g: Ctx, raito: Raito, rival: Rival, asRaito: () => void, asRival: () => void) {
   const m = raito.doing,
@@ -108,7 +142,21 @@ export function drawHold(g: Ctx, raito: Raito, rival: Rival, asRaito: () => void
       rival.draw(g);
     };
   const part = (q: Parts) => R(() => raito.drawParts(g, q));
-  if (m === 'wrestle' && t > 0.2) {
+  const rivalPart = (q: RivalParts) => {
+    asRival();
+    rival.drawParts(g, q);
+  };
+  if (rival.grabbing) {
+    rivalPart({ far: true });
+    if (rival.grabbing === 'between') {
+      rivalPart({ body: true });
+      R(() => raito.draw(g));
+      rivalPart({ near: true });
+    } else {
+      R(() => raito.draw(g));
+      rivalPart({ body: true, near: true });
+    }
+  } else if (m === 'wrestle' && t > 0.2) {
     // astride from the start: the opponent stays between RaitoZ's far and near leg, the far arm reaches round the legs
     const lifts = t < LANDS.wrestle!;
     part({ sh: true, fl: true, fa: lifts });

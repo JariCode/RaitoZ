@@ -5,6 +5,9 @@ import type { Body, Keyframe, Pose } from './Fighter';
 /* ---------- Measurements, poses and moves ---------- */
 /* Holds: both fighters move together */
 export type Grip = 'throw' | 'lock' | 'wrestle' | 'choke';
+/* Karhu's holds on RaitoZ */
+export type RivalGrip = 'reverseLift' | 'slam' | 'suplex' | 'pin';
+export type RaitoHeld = `held-${RivalGrip}`;
 export type RaitoMove =
   | 'punch'
   | 'hook'
@@ -19,6 +22,8 @@ export type RaitoMove =
   | 'hurtBody'
   | 'gut'
   | 'gutFar'
+  | 'pushed'
+  | RaitoHeld
   | 'fall';
 export const B: Body = {
   torso: 165,
@@ -1028,7 +1033,7 @@ const gut = (k = 1): Keyframe[] => [
   [0.34, STANCE, both],
 ];
 
-export const MOVES: Record<RaitoMove, Keyframe[]> = {
+export const MOVES: Record<Exclude<RaitoMove, RaitoHeld>, Keyframe[]> = {
   punch: PUNCH,
   hook: HOOK,
   kick: FRONT,
@@ -1123,6 +1128,48 @@ export const MOVES: Record<RaitoMove, Keyframe[]> = {
     [0.18, STANCE, both],
   ],
   gut: gut(),
+  /* shoulder tackle: flies far back */
+  pushed: [
+    [
+      0.08,
+      P({
+        px: -70,
+        py: -220,
+        lean: 0.34,
+        head: 0.3,
+        nhx: 60,
+        nhy: 50,
+        fhx: 104,
+        fhy: 40,
+        nax: -150,
+        fax: 50,
+      }),
+      out,
+    ],
+    [
+      0.24,
+      P({
+        px: -150,
+        py: -204,
+        lean: 0.1,
+        head: 0.1,
+        nhx: 40,
+        nhy: 60,
+        fhx: 100,
+        fhy: 30,
+        nax: -250,
+        na: 0.4,
+        fax: -40,
+      }),
+      out,
+    ],
+    [
+      0.24,
+      P({ px: -130, py: -214, lean: 0.16, nhx: 50, nhy: 20, fhx: 100, fhy: 0, nax: -236, na: 0.4, fax: -30 }),
+      both,
+    ],
+    [0.4, STANCE, both],
+  ],
   gutFar: gut(1.15),
   fall: [
     // hit in the air or swept: drops down off balance

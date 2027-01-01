@@ -1,5 +1,5 @@
 /* Shared base for opponents: a fighter that also has an introduction before the match. */
-import { Fighter, mix, pt, solve } from './Fighter';
+import { Fighter, mix, pt, solve, stepping } from './Fighter';
 import type { Body, Ctx, Keyframe, Pose, Pt, Solved } from './Fighter';
 import { reactions } from './reactions';
 import type { Hurt, RaitoMove, Zone } from './raitoMoves';
@@ -14,7 +14,8 @@ export interface Strike {
 /* reach = how far the blow lands from the attacker. high = at head height, passes over a crouching fighter.
    above = comes down from above. light = barely hurts. low = sweeps the legs, a jump avoids it.
    does = RaitoZ's reaction to a body or leg hit, when it is not the usual one.
-   raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit. */
+   raito = RaitoZ attacks with this strike and the opponent answers: blocks with the move of the same name or takes the hit.
+   hold = grabs RaitoZ: he is drawn behind the opponent or between the body and the near arm. */
 export interface Exchange {
   strikes: Strike[];
   reach?: number;
@@ -22,9 +23,15 @@ export interface Exchange {
   above?: boolean;
   light?: boolean;
   low?: boolean;
-  does?: 'gut' | 'gutFar' | 'fall';
+  does?: 'gut' | 'gutFar' | 'pushed' | 'fall';
   raito?: RaitoMove;
+  hold?: 'front' | 'between';
 }
+
+/* Parts of an opponent when RaitoZ is drawn between them: far arm, body with the legs and head, near arm */
+export type RivalParts = Partial<Record<'far' | 'body' | 'near', boolean>>;
+
+const STEP = 110; // length of a step
 
 /* Reactions that show pain on the face: from and until which moment, in seconds */
 const PAIN: Record<string, [number, number]> = {
@@ -72,6 +79,28 @@ export abstract class Rival extends Fighter<string> {
   /* Blocking RaitoZ's strike right now */
   get parrying() {
     return !!this.move && !!this.exchanges[this.move]?.raito;
+  }
+
+  /* Step towards RaitoZ before a hold: distance walked and how much of the step shows, 0–1 */
+  walked = 0;
+  stride = 0;
+  protected posture(p: Pose): Pose {
+    return this.stride ? stepping(p, (this.walked / STEP) % 1, this.stride, STEP) : p;
+  }
+
+  /* How RaitoZ is held right now */
+  get grabbing() {
+    return this.move ? this.exchanges[this.move]?.hold : undefined;
+  }
+
+  /* The hold did not reach RaitoZ */
+  miss() {
+    this.react('missed');
+  }
+
+  /* Draws only some parts. Only opponents with holds need this. */
+  drawParts(g: Ctx, q: RivalParts) {
+    if (q.body) this.draw(g);
   }
 
   /* Motion trail of an attack, drawn behind both fighters */
