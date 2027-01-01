@@ -23,8 +23,8 @@ export function GamePage({ opponent: first }: { opponent: number }) {
     gameRef.current?.events.emit(ACTION, move);
   }, []);
 
-  const go = useCallback((x: number, down: boolean) => {
-    gameRef.current?.events.emit(GO, { x, down });
+  const go = useCallback((x: number, down: boolean, guard: boolean) => {
+    gameRef.current?.events.emit(GO, { x, down, guard });
   }, []);
 
   if (!introduced) return <VersusScreen opponent={rival} onEnd={startMatch} />;

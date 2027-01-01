@@ -5,9 +5,10 @@ import type {RaitoMove} from './Raito';
 
 /* One blow: it can land between at and until (seconds), size = impact star */
 export interface Strike{at:number;until?:number;size:number}
-/* reach = how far the blow lands from the attacker. high = passes over a crouching fighter. light = barely hurts.
+/* reach = how far the blow lands from the attacker. high = at head height, passes over a crouching fighter.
+   above = comes down from above. light = barely hurts.
    raito = RaitoZ is the attacker and does this move, the opponent takes the hit. */
-export interface Exchange{strikes:Strike[];reach?:number;high?:boolean;light?:boolean;raito?:RaitoMove}
+export interface Exchange{strikes:Strike[];reach?:number;high?:boolean;above?:boolean;light?:boolean;raito?:RaitoMove}
 
 export abstract class Rival extends Fighter<string>{
   /* Distance between the fighters in the match */

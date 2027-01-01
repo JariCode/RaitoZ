@@ -13,13 +13,12 @@ export const RED='#c9202c';
 export const REDLO='#8c1320', WHITE='#f8f0e2', WHITELO='#c9b8a6';
 
 /* ---------- Measurements, poses and moves ---------- */
-export type RaitoMove='punch'|'kick'|'high'|'block'|'cross'|'guard'|'tough'|'stepKick'|'leap'|'hurtHead'|'hurtBody'|'fall';
+export type RaitoMove='punch'|'kick'|'high'|'tough'|'stepKick'|'leap'|'hurtHead'|'hurtBody'|'fall';
 export const B:Body={torso:165,chest:142,sw:64,sd:42,hw:30,thigh:132,shin:126,upper:90,fore:84};
 
 export const STANCE:Pose={px:-8,py:-236,lean:.1,yaw:.72,hyaw:.8,head:.02,
   nhx:46,nhy:12,fhx:130,fhy:-22, nax:-112,nay:-38,na:.38,nl:1, fax:92,fay:-25,fa:0,fl:1};
 export const P=(o:Partial<Pose>):Pose=>({...STANCE,...o});
-const GUARD=P({px:6,lean:.13,nhx:80,nhy:-4,fhx:98,fhy:-22});
 // front kick with the ball of the foot, toes up
 const KICK:Keyframe[]=[
   [.08,P({px:8,py:-228,lean:.14,yaw:.8,nhx:34,nhy:14}),both],
@@ -35,7 +34,12 @@ const CROUCH=P({px:-34,py:-158,lean:.72,head:-.1,nhx:62,nhy:-26,fhx:98,fhy:-46})
 const STEP=80,FORWARD=300,BACK=250,AIR=330;
 const TAKE_OFF=.09,LANDING=.51;    // the feet are off the floor between these times of the jump
 
-const HIGH_GUARD=P({px:2,lean:.08,nhx:66,nhy:-74,fhx:84,fhy:-96});
+/* Blocking, held as long as the key is down. The arms go where the blow is coming from. */
+export type Threat='body'|'head'|'above';
+const GUARDS:Record<Threat,Pose>={
+  body:P({px:2,lean:.1,nhx:80,nhy:-4,fhx:98,fhy:-22}),
+  head:P({px:2,lean:.08,nhx:66,nhy:-74,fhx:84,fhy:-96}),
+  above:P({px:-2,py:-214,lean:.04,head:-.14,nhx:58,nhy:-112,fhx:84,fhy:-104})};   // arms crossed above the head
 const MOVES:Record<RaitoMove,Keyframe[]>={
   leap:[                                            // straight jump: push off, knees up, land softly
     [TAKE_OFF,P({py:-176,lean:.26,nhx:34,nhy:44,fhx:104,fhy:26}),both],
@@ -58,12 +62,6 @@ const MOVES:Record<RaitoMove,Keyframe[]>={
     [.14,P({px:75,py:-225,lean:.28,yaw:2,hyaw:1.52,head:-.08,nhx:214,nhy:-50,fhx:44,fhy:-16,nax:-62,nay:-46,na:.62,fax:134}),both],
     [.16,P({px:30,py:-230,lean:.14,yaw:1.3,hyaw:1.1,nhx:96,nhy:-2,fhx:96,fhy:-28,nax:-86,nay:-46,na:.48,fax:112,fay:-36}),both],
     [.18,STANCE,both]],
-  guard:[                                           // blocks a kick to the head
-    [.17,HIGH_GUARD,both],[.09,HIGH_GUARD,both],[.09,{...HIGH_GUARD,px:-26,py:-226,lean:-.08},out],[.17,{...HIGH_GUARD,px:-28,py:-226,lean:-.08},both],[.24,STANCE,both]],
-  block:[                                           // blocks a kick to the body
-    [.16,GUARD,both],[.09,GUARD,both],[.09,P({px:-28,py:-226,lean:-.04,nhx:60,nhy:0,fhx:80,fhy:-18}),out],[.16,P({px:-30,py:-226,lean:-.04,nhx:60,nhy:0,fhx:80,fhy:-18}),both],[.24,STANCE,both]],
-  cross:[[.26,STANCE,both],[.12,P({px:-2,py:-222,lean:.04,head:-.14,nhx:58,nhy:-112,fhx:84,fhy:-104}),both],[.12,P({px:-2,py:-222,lean:.04,head:-.14,nhx:58,nhy:-112,fhx:84,fhy:-104}),both],
-    [.08,P({px:-16,py:-194,lean:.1,head:-.06,nhx:56,nhy:-100,fhx:82,fhy:-92}),out],[.08,P({px:-18,py:-192,lean:.1,head:-.06,nhx:56,nhy:-98,fhx:82,fhy:-90}),both],[.14,P({px:-48,py:-204,lean:-.06,nhx:52,nhy:-60,fhx:88,fhy:-60,nax:-116}),both],[.3,STANCE,both]],   // arms crossed above the head
   tough:[                                           // barely notices the hit
     [.05,P({px:-14,lean:.03,head:-.06}),out],[.2,STANCE,both]],
   hurtHead:[                                        // the head snaps back, the guard opens
@@ -90,8 +88,10 @@ export class Raito extends Fighter<RaitoMove>{
 
   constructor(){super(B,STANCE,MOVES)}
 
-  /* What the player asks for: direction -1, 0 or 1, and crouching */
-  go={x:0,down:false};
+  /* What the player asks for: direction -1, 0 or 1, crouching and blocking */
+  go={x:0,down:false,guard:false};
+  /* Where the opponent's blow is coming from */
+  threat:Threat='body';
   /* Place on the stage and the limits of walking */
   x=0;
   room:[number,number]=[0,0];
@@ -99,26 +99,34 @@ export class Raito extends Fighter<RaitoMove>{
   private stride=0;                // how much of the step shows, 0–1
   private heading=0;
   private low=0;                   // 0 = standing, 1 = crouching
+  shield=0;                        // 0 = arms down, 1 = blocking
+  private cover=GUARDS.body;
+  private jolt=0;                  // push of a blocked blow, 1 → 0
 
   get crouching(){return this.low>.6}
+  get blocking(){return this.shield>.6}
   private get hurt(){return this.move==='hurtHead'||this.move==='hurtBody'||this.move==='fall'}
 
   /* Does a blow at q touch the head, body or thighs? q is measured from RaitoZ's place. */
   touches(q:Pt){
     const s=this.pose,near=(a:Pt,b:Pt,r:number)=>{const x=b.x-a.x,y=b.y-a.y,k=clamp(((q.x-a.x)*x+(q.y-a.y)*y)/(x*x+y*y||1));return Math.hypot(a.x+x*k-q.x,a.y+y*k-q.y)<r};
     const top=pt(s.head.x+4+sin(s.ha)*60,s.head.y-cos(s.ha)*60);
+    if(this.blocking&&(near(s.fe,s.fw,40)||near(s.ne,s.nw,40)))return true;
     return near(s.head,top,54)||near(s.pel,s.neck,66)||near(s.pel,s.nk,44)||near(s.pel,s.fk,44);
   }
-  /* Takes a blow at q: the reaction depends on where it lands */
+  /* Takes a blow at q: the arms stop it when blocking, otherwise the reaction depends on where it lands */
   takeHit(q:Pt,light=false){
-    if(this.move==='leap'&&this.mt>TAKE_OFF&&this.mt<LANDING)this.react('fall');
+    if(this.blocking)this.jolt=light?.4:1;
+    else if(this.move==='leap'&&this.mt>TAKE_OFF&&this.mt<LANDING)this.react('fall');
     else if(!light)this.react(q.y<this.pose.neck.y+24?'hurtHead':'hurtBody');
     else if(!this.move)this.react('tough');
   }
 
   protected posture(p:Pose,dt:number):Pose{
-    const {go}=this,air=this.move==='leap'&&this.mt>TAKE_OFF&&this.mt<LANDING,walking=!this.move&&!go.down&&this.low<.3;
+    const {go}=this,air=this.move==='leap'&&this.mt>TAKE_OFF&&this.mt<LANDING,walking=!this.move&&!go.down&&!go.guard&&this.low<.3;
     this.low=clamp(this.low+(go.down&&!this.move?dt:-dt)/.11);
+    this.shield=clamp(this.shield+(go.guard&&!this.move?dt:-dt)/.09);
+    this.cover=this.shield?blend(this.cover,GUARDS[this.threat],Math.min(1,dt*20)):GUARDS[this.threat];
     // a started step is finished before stopping, so the feet do not slide
     const finishing=walking&&!go.x&&this.step>0,dir=finishing?this.heading:walking||air?go.x:0;
     const x=clamp(this.x+dir*dt*(air?AIR:dir>0?FORWARD:BACK),...this.room),d=x-this.x;this.x=x;
@@ -128,7 +136,12 @@ export class Raito extends Fighter<RaitoMove>{
       this.step=finishing&&(s<=0||s>=STEP)?0:(s+STEP)%STEP;
     }else{this.stride=Math.max(0,this.stride-dt*10);if(!this.stride)this.step=0}
     if(this.hurt&&this.mt<.25)this.x=clamp(this.x-dt*300*(1-this.mt/.25),...this.room);      // the hit pushes back
+    if(this.shield)p=blend(p,this.cover,both(this.shield));
     if(this.low)p=blend(p,CROUCH,both(this.low));
+    if(this.jolt){
+      this.x=clamp(this.x-dt*190*this.jolt,...this.room);
+      p={...p,px:p.px-26*this.jolt,lean:p.lean-.12*this.jolt};this.jolt=Math.max(0,this.jolt-dt/.3);
+    }
     return this.step?this.stepPose(p):p;
   }
 

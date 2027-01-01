@@ -25,6 +25,9 @@ export const DIRECTIONS: Direction[] = [
   { id: 'right', name: 'Oikealle', codes: ['KeyD', 'ArrowRight'], keyLabel: 'D', turn: 90 },
 ];
 
+/* Blocking works as long as the key or button is held */
+export const GUARD = { id: 'guard', label: 'Torju', name: 'Torjunta', code: 'Space', keyLabel: 'Väli' } as const;
+
 /* Moves that work in the game. The game buttons and the landing page controls are read from here. */
 export const CONTROLS: Control[] = [
   { move: 'punch', label: 'Lyö', name: 'Lyönti', code: 'KeyJ', keyLabel: 'J', tone: 'red' },

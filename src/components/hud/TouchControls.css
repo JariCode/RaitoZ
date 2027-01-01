@@ -28,12 +28,12 @@
 .touch-controls button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .touch-controls kbd { display: none; font: inherit; font-size: 15px; padding: 3px 8px; border: 2px solid; border-radius: 6px; }
 @media (hover: hover) and (pointer: fine) { .touch-controls kbd { display: block; } }
-@media (min-width: 900px) { .touch-moves { flex-basis: 390px; flex-direction: row; } .touch-moves button { flex: 1; } }
+@media (min-width: 900px) { .touch-moves { flex-basis: 560px; flex-direction: row; } .touch-moves button { flex: 1; } }
 /* low landscape screen: everything in one row so the feet stay visible */
 @media (max-height: 520px) and (orientation: landscape) {
   .touch-controls { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   .touch-controls button { min-height: 48px; font-size: 18px; }
   .touch-directions { grid-template: "left right down up" auto / 50px 50px 50px 50px; }
-  .touch-moves { flex-basis: 260px; flex-direction: row; }
+  .touch-moves { flex-basis: 380px; flex-direction: row; }
   .touch-moves button { flex: 1; }
 }

@@ -13,13 +13,14 @@ import type {LayerName,Mist,View} from '../arena';
 
 /* Game event that buttons and keys use to start a move */
 export const ACTION='action';
-/* Game event for walking and crouching, sent when the held keys change */
+/* Game event for walking, crouching and blocking, sent when the held keys change */
 export const GO='go';
 /* Game event that starts a move of the opponent */
 export const RIVAL_ACTION='rival-action';
 
 const NEAR=300;                    // closest distance to the opponent
 const CONTACT=50;                  // a blow is aimed this far in front of RaitoZ's centre
+const ARMS=42;                     // blocking arms stop the blow this much earlier
 const LUNGE=90;                    // longest hop towards or away from RaitoZ before a blow
 const EDGE=180;                    // room for the fighter at the edge of the screen
 const FX=-50;                      // Raito's position without an opponent: room for the punch and kick on the right
@@ -30,7 +31,7 @@ export class FightScene extends Scene{
   private raito!:Raito;
   private rival:Rival|null=null;
   /* Attack going on: time since it started, the next strike and how far the opponent hops to reach */
-  private attack:{e:Exchange;t:number;next:number;hop:number}|null=null;
+  private attack:{e:Exchange;t:number;next:number;hop:number;stop:number}|null=null;
   /* Impact star: time since the hit, its size and place */
   private fx={t:9,size:0,x:0,y:0};
   private time0=0;
@@ -79,6 +80,7 @@ export class FightScene extends Scene{
 
   update(_now:number,delta:number){
     const dt=Math.min(.05,delta/1000);this.time0+=dt;
+    const e=this.attack?.e;this.raito.threat=e?.above?'above':e?.high?'head':'body';
     this.raito.update(dt,this.time0);this.rival?.update(dt,this.time0);this.fx.t+=dt;
     this.strike(dt);
     this.moveArena(this.time0);
@@ -95,20 +97,22 @@ export class FightScene extends Scene{
       raito.x=this.home;raito.act(e.raito);
     }
     rival.act(move);
-    this.attack={e,t:0,next:0,hop:e.raito?0:clamp(rival.gap/2-raito.x-(e.reach??0)-CONTACT,-LUNGE,LUNGE)};
+    this.attack={e,t:0,next:0,hop:e.raito?0:clamp(rival.gap/2-raito.x-(e.reach??0)-CONTACT,-LUNGE,LUNGE),stop:0};
   }
 
   /* The opponent's place: hops to the right distance before the blow and back after it */
   private get rivalAt(){
-    const a=this.attack,x=(this.rival?.gap??0)/2;if(!a||!a.hop)return pt(x,0);
+    const a=this.attack,x=(this.rival?.gap??0)/2;if(!a||a.e.raito)return pt(x,0);
     const {strikes}=a.e,go=seg(a.t,0,strikes[0].at),back=seg(a.t,strikes[strikes.length-1].at+.24,strikes[strikes.length-1].at+.5);
-    return pt(x-a.hop*go*(1-back),-Math.min(14,Math.abs(a.hop)*.3)*(Math.sin(go*Math.PI)+Math.sin(back*Math.PI)));
+    const hop=a.hop-a.stop;
+    return pt(x-hop*go*(1-back),-Math.min(14,Math.abs(hop)*.3)*(Math.sin(go*Math.PI)+Math.sin(back*Math.PI)));
   }
 
   /* Checks whether the blow lands. RaitoZ is only hit if it really touches him. */
   private strike(dt:number){
     const {attack:a,rival,raito}=this;if(!a||!rival)return;
     a.t+=dt;const s=a.e.strikes[a.next];
+    if(!a.next)a.stop=ARMS*raito.shield;
     if(!s){if(!rival.busy)this.attack=null;return}
     if(a.t<s.at)return;
     if(a.e.raito){const p=raito.hitPoint(raito.pose);this.fx={t:0,size:s.size,x:raito.x+p.x,y:p.y};a.next++;return}
@@ -117,7 +121,7 @@ export class FightScene extends Scene{
     const at=this.rivalAt,p=rival.hitPoint(rival.pose),x=at.x-p.x,y=at.y+p.y;
     // up close the limb already reaches past him, so points behind the tip count too
     for(let back=0;back<=150;back+=25)if(raito.touches(pt(x+back-raito.x,y))){
-      raito.takeHit(pt(x+back-raito.x,y),a.e.light);this.fx={t:0,size:s.size,x:x+back,y};a.next++;return;
+      raito.takeHit(pt(x+back-raito.x,y),a.e.light);this.fx={t:0,size:s.size*(raito.blocking?.6:1),x:x+back,y};a.next++;return;
     }
   }
 

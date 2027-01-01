@@ -67,7 +67,7 @@ const MOVES:Record<HaneulMove,Keyframe[]>={
 const EXCHANGES:Record<HaneulMove,Exchange>={
   front:{strikes:[{at:.26,size:50}],reach:279},side:{strikes:[{at:.32,size:62}],reach:370},back:{strikes:[{at:.32,size:64}],reach:353},
   round:{strikes:[{at:.28,size:52}],reach:320,high:true},jump:{strikes:[{at:.37,size:58}],reach:343,high:true},
-  axe:{strikes:[{at:.5,until:.76,size:60}],reach:296},jab:{strikes:[{at:.23,size:20}],reach:285,high:true,light:true},
+  axe:{strikes:[{at:.5,until:.76,size:60}],reach:296,above:true},jab:{strikes:[{at:.23,size:20}],reach:285,high:true,light:true},
   hit:{strikes:[{at:.3,size:58}],raito:'stepKick'}};
 /* Hit point from the ankle: forward and down */
 const HIT_AT:Record<string,[number,number]>={axe:[4,22],round:[40,-14]};
